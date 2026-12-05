@@ -393,7 +393,7 @@ export function ComingSoonModalProvider({ children }: { children: React.ReactNod
                         id="cs-activity"
                         value={activity}
                         onChange={(e) => setActivity(e.target.value)}
-                        className="mt-1.5 w-full border border-sand/25 bg-charcoal px-3.5 py-2.5 text-sm text-ivory focus:border-orange focus:outline-none"
+                        className="mt-1.5 w-full border border-sand/25 bg-charcoal px-3.5 py-2.5 text-base text-ivory sm:text-sm focus:border-orange focus:outline-none"
                       >
                         {activityOptions.map((opt) => (
                           <option key={opt} value={opt}>
@@ -418,7 +418,7 @@ export function ComingSoonModalProvider({ children }: { children: React.ReactNod
                           placeholder="e.g. Rohan Patil"
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
-                          className="mt-1.5 w-full border border-sand/25 bg-charcoal px-3.5 py-2.5 text-sm text-ivory placeholder:text-ivory/35 focus:border-orange focus:outline-none"
+                          className="mt-1.5 w-full border border-sand/25 bg-charcoal px-3.5 py-2.5 text-base text-ivory sm:text-sm placeholder:text-ivory/35 focus:border-orange focus:outline-none"
                         />
                         {errors.fullName && (
                           <p className="mt-1 text-[11px] text-orange">{errors.fullName}</p>
@@ -439,7 +439,7 @@ export function ComingSoonModalProvider({ children }: { children: React.ReactNod
                           placeholder="+91 98XXXXXXXX"
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
-                          className="mt-1.5 w-full border border-sand/25 bg-charcoal px-3.5 py-2.5 text-sm text-ivory placeholder:text-ivory/35 focus:border-orange focus:outline-none"
+                          className="mt-1.5 w-full border border-sand/25 bg-charcoal px-3.5 py-2.5 text-base text-ivory sm:text-sm placeholder:text-ivory/35 focus:border-orange focus:outline-none"
                         />
                         {errors.phone && (
                           <p className="mt-1 text-[11px] text-orange">{errors.phone}</p>
@@ -460,7 +460,7 @@ export function ComingSoonModalProvider({ children }: { children: React.ReactNod
                         placeholder="you@example.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="mt-1.5 w-full border border-sand/25 bg-charcoal px-3.5 py-2.5 text-sm text-ivory placeholder:text-ivory/35 focus:border-orange focus:outline-none"
+                        className="mt-1.5 w-full border border-sand/25 bg-charcoal px-3.5 py-2.5 text-base text-ivory sm:text-sm placeholder:text-ivory/35 focus:border-orange focus:outline-none"
                       />
                       {errors.email && (
                         <p className="mt-1 text-[11px] text-orange">{errors.email}</p>

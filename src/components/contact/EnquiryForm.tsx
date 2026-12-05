@@ -206,7 +206,7 @@ export function EnquiryForm() {
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Your full name"
-            className="w-full border border-olive/20 bg-ivory/50 px-4 py-3 text-sm text-charcoal placeholder:text-olive/40 focus:border-orange focus:bg-white focus:outline-none"
+            className="w-full border border-olive/20 bg-ivory/50 px-4 py-3 text-base text-charcoal sm:text-sm placeholder:text-olive/40 focus:border-orange focus:bg-white focus:outline-none"
           />
           {errors.fullName && (
             <p className="mt-1.5 text-xs text-orange">{errors.fullName}</p>
@@ -229,7 +229,7 @@ export function EnquiryForm() {
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="e.g. +91 ..."
-            className="w-full border border-olive/20 bg-ivory/50 px-4 py-3 text-sm text-charcoal placeholder:text-olive/40 focus:border-orange focus:bg-white focus:outline-none"
+            className="w-full border border-olive/20 bg-ivory/50 px-4 py-3 text-base text-charcoal sm:text-sm placeholder:text-olive/40 focus:border-orange focus:bg-white focus:outline-none"
           />
           {errors.phone && (
             <p className="mt-1.5 text-xs text-orange">{errors.phone}</p>
@@ -251,7 +251,7 @@ export function EnquiryForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="w-full border border-olive/20 bg-ivory/50 px-4 py-3 text-sm text-charcoal placeholder:text-olive/40 focus:border-orange focus:bg-white focus:outline-none"
+            className="w-full border border-olive/20 bg-ivory/50 px-4 py-3 text-base text-charcoal sm:text-sm placeholder:text-olive/40 focus:border-orange focus:bg-white focus:outline-none"
           />
           {errors.email && (
             <p className="mt-1.5 text-xs text-orange">{errors.email}</p>
@@ -273,7 +273,7 @@ export function EnquiryForm() {
             required
             value={visitDate}
             onChange={(e) => setVisitDate(e.target.value)}
-            className="w-full border border-olive/20 bg-ivory/50 px-4 py-3 text-sm text-charcoal focus:border-orange focus:bg-white focus:outline-none [color-scheme:light]"
+            className="w-full border border-olive/20 bg-ivory/50 px-4 py-3 text-base text-charcoal sm:text-sm focus:border-orange focus:bg-white focus:outline-none [color-scheme:light]"
           />
           {errors.visitDate && (
             <p className="mt-1.5 text-xs text-orange">{errors.visitDate}</p>
@@ -297,7 +297,7 @@ export function EnquiryForm() {
             required
             value={visitors}
             onChange={(e) => setVisitors(e.target.value)}
-            className="w-full border border-olive/20 bg-ivory/50 px-4 py-3 text-sm text-charcoal focus:border-orange focus:bg-white focus:outline-none"
+            className="w-full border border-olive/20 bg-ivory/50 px-4 py-3 text-base text-charcoal sm:text-sm focus:border-orange focus:bg-white focus:outline-none"
           />
           {errors.visitors && (
             <p className="mt-1.5 text-xs text-orange">{errors.visitors}</p>
@@ -317,7 +317,7 @@ export function EnquiryForm() {
             name="visitType"
             value={visitType}
             onChange={(e) => setVisitType(e.target.value)}
-            className="w-full border border-olive/20 bg-ivory/50 px-4 py-3 text-sm text-charcoal focus:border-orange focus:bg-white focus:outline-none"
+            className="w-full border border-olive/20 bg-ivory/50 px-4 py-3 text-base text-charcoal sm:text-sm focus:border-orange focus:bg-white focus:outline-none"
           >
             {visitTypes.map((type) => (
               <option key={type} value={type}>
@@ -380,7 +380,7 @@ export function EnquiryForm() {
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Tell us about preferred timing, group requirements, or any questions..."
-          className="w-full border border-olive/20 bg-ivory/50 px-4 py-3 text-sm text-charcoal placeholder:text-olive/40 focus:border-orange focus:bg-white focus:outline-none"
+          className="w-full border border-olive/20 bg-ivory/50 px-4 py-3 text-base text-charcoal sm:text-sm placeholder:text-olive/40 focus:border-orange focus:bg-white focus:outline-none"
         />
       </div>
 

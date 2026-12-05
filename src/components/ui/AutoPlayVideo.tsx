@@ -21,7 +21,7 @@ interface AutoPlayVideoProps {
  * - Forces DOM `muted` & `playsInline` properties so iOS/Android Safari never blocks autoplay or shows a play button.
  * - Pauses automatically when scrolled off-screen so multiple videos never lag mobile devices.
  * - Retries play on first touch/scroll if a mobile battery-saver policy paused initial playback.
- * - Supports WebM-first multi-source playback and optional fade-in once the first frame is ready.
+ * - Prefers MP4/H.264, with WebM as a fallback: some Safari builds stall on WebM and never fire `load`.
  */
 export function AutoPlayVideo({
   src,
@@ -138,8 +138,8 @@ export function AutoPlayVideo({
       aria-label={ariaLabel}
       className={`pointer-events-none select-none ${fadeClass} ${className}`}
     >
-      {webmSrc && <source src={webmSrc} type="video/webm" />}
       <source src={src} type={type ?? (src.endsWith(".mp4") ? "video/mp4" : "video/webm")} />
+      {webmSrc && <source src={webmSrc} type="video/webm" />}
     </video>
   );
 }
