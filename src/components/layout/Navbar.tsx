@@ -7,9 +7,11 @@ import { ArrowUpRight, ChevronDown, Menu, X, MapPin } from "lucide-react";
 import { gsap } from "gsap";
 import { ShambhalaLogo } from "@/components/brand/ShambhalaLogo";
 import { phase1Activities } from "@/config/activities";
-import { siteConfig } from "@/config/site";
+import { getWhatsAppUrl, siteConfig } from "@/config/site";
 import { MagneticButton, usePrefersReducedMotion } from "@/components/motion/GsapEngine";
 import { useComingSoonModal } from "@/components/ui/ComingSoonModalContext";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import { InstagramIcon } from "@/components/ui/InstagramIcon";
 
 const primaryLinks = [
   { label: "Home", href: "/" },
@@ -29,6 +31,10 @@ export function Navbar() {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
   const { openComingSoon } = useComingSoonModal();
+  const whatsAppUrl = getWhatsAppUrl(
+    "Hi Shambhala Adventures, I would like to enquire about visiting Palghar."
+  );
+  const instagramUrl = siteConfig.social.instagram;
 
   const adventuresOpen = dropdownPath === pathname;
   const mobileOpen = mobilePath === pathname;
@@ -354,6 +360,32 @@ export function Navbar() {
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-orange" />
               <span>{siteConfig.location.fullAddress}</span>
             </div>
+            {(whatsAppUrl || instagramUrl) && (
+              <div className="grid grid-cols-2 gap-2">
+                {whatsAppUrl && (
+                  <a
+                    href={whatsAppUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-h-11 items-center justify-center gap-2 border border-[#25D366]/45 bg-[#25D366]/10 text-[10px] font-bold uppercase tracking-[0.16em] text-[#25D366]"
+                  >
+                    <WhatsAppIcon className="h-4 w-4" />
+                    WhatsApp
+                  </a>
+                )}
+                {instagramUrl && (
+                  <a
+                    href={instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-h-11 items-center justify-center gap-2 border border-sand/20 bg-olive/35 text-[10px] font-bold uppercase tracking-[0.16em] text-ivory"
+                  >
+                    <InstagramIcon className="h-4 w-4" />
+                    Instagram
+                  </a>
+                )}
+              </div>
+            )}
             <button
               type="button"
               onClick={() => {
