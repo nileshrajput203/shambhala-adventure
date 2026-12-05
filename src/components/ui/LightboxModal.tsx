@@ -44,7 +44,7 @@ export function LightboxModal({
       role="dialog"
       aria-modal="true"
       aria-label="Gallery Image Preview"
-      className="fixed inset-0 z-[100] flex flex-col justify-between bg-charcoal/96 p-4 backdrop-blur-lg sm:p-8"
+      className="fixed inset-0 z-[100] flex h-dvh flex-col justify-between overflow-y-auto bg-charcoal/96 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-lg sm:p-8 sm:pb-[max(2rem,env(safe-area-inset-bottom))]"
     >
       {/* Top Bar */}
       <div className="flex items-center justify-between">
@@ -63,7 +63,7 @@ export function LightboxModal({
       </div>
 
       {/* Main Media */}
-      <div className="relative mx-auto my-4 flex h-[68vh] w-full max-w-6xl items-center justify-center">
+      <div className="relative mx-auto my-4 flex h-[60dvh] max-h-[68dvh] w-full max-w-6xl shrink-0 items-center justify-center sm:h-[68dvh]">
         <Image
           src={active.src}
           alt={active.alt}

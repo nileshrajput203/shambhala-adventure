@@ -89,6 +89,7 @@ export const mediaAssets: Record<string, MediaAsset> = {
 
 export const heroVideoConfig = {
   /** Official Shambhala Adventures homepage hero video */
+  webmSrc: "/videos/hero-adventure.webm",
   src: "/videos/hero-adventure.mp4",
   poster: "/images/paintball-poster.jpg",
   isIllustrativePreview: false,

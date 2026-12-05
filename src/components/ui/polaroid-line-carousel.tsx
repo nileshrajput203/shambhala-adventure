@@ -339,9 +339,15 @@ export default function PolaroidLineCarousel({
     let raf = 0
     let prev = performance.now()
     const S = sim.current
+    const wake = () => {
+      if (visible && !document.hidden && !raf) {
+        prev = performance.now()
+        raf = requestAnimationFrame(frame)
+      }
+    }
     const frame = (now: number) => {
       raf = 0
-      if (!visible) return
+      if (!visible || document.hidden) return
       const dt = Math.min(0.033, (now - prev) / 1000)
       prev = now
       const { w, h, cw } = size
@@ -386,16 +392,15 @@ export default function PolaroidLineCarousel({
     }
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting
-      if (visible && !raf) {
-        prev = performance.now()
-        raf = requestAnimationFrame(frame)
-      }
+      wake()
     })
     io.observe(root)
-    raf = requestAnimationFrame(frame)
+    document.addEventListener("visibilitychange", wake)
+    wake()
     return () => {
       cancelAnimationFrame(raf)
       io.disconnect()
+      document.removeEventListener("visibilitychange", wake)
     }
   }, [size, spacing, n])
 

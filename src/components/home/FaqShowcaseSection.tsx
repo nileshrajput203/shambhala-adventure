@@ -35,7 +35,7 @@ export function FaqShowcaseSection() {
         {/* Visual Left + Rounded Accordion Cards Right */}
         <div className="mt-12 grid items-center gap-10 lg:mt-16 lg:grid-cols-12 lg:gap-12">
           {/* Atmospheric Left Portrait emerging through soft mist/clouds with zero visible corners */}
-          <div className="relative mx-auto my-4 w-full max-w-lg lg:col-span-5 lg:my-0 lg:max-w-none lg:-ml-4">
+          <div className="relative mx-auto my-4 w-full max-w-sm sm:max-w-md lg:col-span-5 lg:my-0 lg:max-w-none lg:-ml-4">
             {/* Soft back mist glow */}
             <div
               aria-hidden="true"

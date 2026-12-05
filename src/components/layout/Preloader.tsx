@@ -1,233 +1,212 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
-import { useGSAP } from "@gsap/react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ShambhalaLogo } from "@/components/brand/ShambhalaLogo";
 import { usePrefersReducedMotion } from "@/components/motion/GsapEngine";
 
-gsap.registerPlugin(useGSAP);
+gsap.registerPlugin(ScrollTrigger);
+
+type Stage = "loading" | "splitting" | "done";
+
+const LOAD_DURATION_MS = 1350;
+const SPLIT_DURATION_MS = 620;
+const SAFETY_SPLIT_MS = 4500;
 
 export function Preloader() {
-  const rootRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   const progressTextRef = useRef<HTMLSpanElement>(null);
   const statusTextRef = useRef<HTMLSpanElement>(null);
-  const [done, setDone] = useState(false);
+  const doneRef = useRef(false);
+  const [stage, setStage] = useState<Stage>("loading");
   const reducedMotion = usePrefersReducedMotion();
 
-  useGSAP(
-    () => {
-      if (done || !rootRef.current) return;
+  useEffect(() => {
+    if (doneRef.current) return;
 
-      if (reducedMotion) {
-        gsap.set("[data-hud], [data-bracket]", { opacity: 1 });
-        gsap.set("[data-logo-reveal]", { clipPath: "inset(0 0% 0 0)" });
-        gsap.set("[data-bar-fill]", { scaleX: 1 });
-        gsap.to(rootRef.current, {
-          opacity: 0,
-          duration: 0.25,
-          delay: 0.2,
-          ease: "power2.out",
-          onComplete: () => setDone(true),
-        });
-        return;
-      }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
-      const prevOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
+    let rafId = 0;
+    let splitTimer = 0;
+    let safetyTimer = 0;
+    let hardFallbackTimer = 0;
+    let splittingStarted = false;
+    let finished = false;
 
-      const counter = { val: 0 };
-
-      const tl = gsap.timeline({
-        onComplete: () => {
-          document.body.style.overflow = prevOverflow;
-          setDone(true);
-        },
+    const completePreloader = () => {
+      if (finished) return;
+      finished = true;
+      doneRef.current = true;
+      document.body.style.overflow = prevOverflow;
+      setStage("done");
+      window.requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
       });
+    };
 
-      // 1. Corner brackets snap into rigid frame
-      tl.fromTo(
-        "[data-bracket]",
-        { scale: 1.35, opacity: 0 },
-        {
-          scale: 1,
-          opacity: 1,
-          duration: 0.32,
-          stagger: 0.03,
-          ease: "power4.out",
+    const startSplit = () => {
+      if (finished || splittingStarted) return;
+      splittingStarted = true;
+      if (barRef.current) {
+        barRef.current.style.transform = "scaleX(1)";
+      }
+      if (progressTextRef.current) {
+        progressTextRef.current.textContent = "100%";
+      }
+      if (statusTextRef.current) {
+        statusTextRef.current.textContent = "ARENA READY";
+      }
+      setStage("splitting");
+      splitTimer = window.setTimeout(completePreloader, SPLIT_DURATION_MS);
+    };
+
+    if (reducedMotion) {
+      splitTimer = window.setTimeout(() => {
+        startSplit();
+      }, 150);
+    } else {
+      let elapsed = 0;
+      let lastTime = 0;
+
+      const tick = (now: number) => {
+        if (finished) return;
+        if (lastTime === 0) {
+          lastTime = now;
         }
-      )
-        // 2. HUD header & rigid track lock in
-        .fromTo(
-          "[data-hud]",
-          { y: 8, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.26, ease: "power3.out" },
-          "-=0.18"
-        )
-        // 3. Hard left-to-right shutter reveal on the official ShambhalaLogo + progress ramp
-        .fromTo(
-          "[data-logo-reveal]",
-          { clipPath: "inset(0 100% 0 0)" },
-          { clipPath: "inset(0 0% 0 0)", duration: 0.85, ease: "power3.inOut" },
-          "-=0.1"
-        )
-        .fromTo(
-          "[data-bar-fill]",
-          { scaleX: 0 },
-          { scaleX: 1, duration: 0.95, ease: "power2.inOut" },
-          "<"
-        )
-        .to(
-          counter,
-          {
-            val: 100,
-            duration: 0.95,
-            ease: "power2.inOut",
-            onUpdate: () => {
-              const pct = Math.round(counter.val);
-              if (progressTextRef.current) {
-                progressTextRef.current.textContent = `${String(pct).padStart(3, "0")}%`;
-              }
-              if (statusTextRef.current) {
-                statusTextRef.current.textContent =
-                  pct < 38
-                    ? "SECURING ARENAS"
-                    : pct < 78
-                      ? "CALIBRATING RANGE"
-                      : "ARENA READY";
-              }
-            },
-          },
-          "<"
-        )
-        // 4. Brief solid impact lock at 100% + center orange seam flash
-        .to("[data-seam]", {
-          scaleX: 1,
-          opacity: 1,
-          duration: 0.16,
-          ease: "power4.out",
-        })
-        // 5. Center HUD snaps off before heavy blast doors split apart
-        .to(
-          "[data-center-stage]",
-          {
-            opacity: 0,
-            scale: 0.97,
-            duration: 0.16,
-            ease: "power3.in",
-          },
-          "+=0.08"
-        )
-        .to(
-          "[data-bracket]",
-          {
-            opacity: 0,
-            duration: 0.14,
-            ease: "power2.in",
-          },
-          "<"
-        )
-        // 6. Solid charcoal top & bottom shutters split open violently/crisply
-        .set(rootRef.current, { pointerEvents: "none" })
-        .to("[data-shutter-top]", {
-          yPercent: -102,
-          duration: 0.62,
-          ease: "power4.inOut",
-        })
-        .to(
-          "[data-shutter-bottom]",
-          {
-            yPercent: 102,
-            duration: 0.62,
-            ease: "power4.inOut",
-          },
-          "<"
-        )
-        .to(
-          "[data-seam]",
-          {
-            opacity: 0,
-            duration: 0.2,
-            ease: "power2.out",
-          },
-          "<0.08"
-        );
+        // Cap frame delta so initial hydration pauses never skip 000% -> 100% in one jump
+        const dt = Math.min(50, Math.max(0, now - lastTime));
+        lastTime = now;
+        elapsed = Math.min(LOAD_DURATION_MS, elapsed + dt);
 
-      return () => {
-        document.body.style.overflow = prevOverflow;
+        const raw = elapsed / LOAD_DURATION_MS;
+        // Smooth easeOutCubic progression
+        const eased = 1 - Math.pow(1 - raw, 3);
+        const pct = Math.min(100, Math.round(eased * 100));
+
+        if (barRef.current) {
+          barRef.current.style.transform = `scaleX(${eased.toFixed(4)})`;
+        }
+        if (progressTextRef.current) {
+          progressTextRef.current.textContent = `${String(pct).padStart(3, "0")}%`;
+        }
+        if (statusTextRef.current) {
+          statusTextRef.current.textContent =
+            pct < 38
+              ? "SECURING ARENAS"
+              : pct < 78
+                ? "CALIBRATING RANGE"
+                : "ARENA READY";
+        }
+
+        if (elapsed >= LOAD_DURATION_MS) {
+          startSplit();
+          return;
+        }
+        rafId = window.requestAnimationFrame(tick);
       };
-    },
-    { scope: rootRef, dependencies: [reducedMotion] }
-  );
 
-  if (done) return null;
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    safetyTimer = window.setTimeout(startSplit, SAFETY_SPLIT_MS);
+    hardFallbackTimer = window.setTimeout(
+      completePreloader,
+      SAFETY_SPLIT_MS + SPLIT_DURATION_MS + 300
+    );
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(splitTimer);
+      window.clearTimeout(safetyTimer);
+      window.clearTimeout(hardFallbackTimer);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [reducedMotion]);
+
+  if (stage === "done") return null;
+
+  const isSplitting = stage === "splitting";
 
   return (
     <div
-      ref={rootRef}
       aria-hidden="true"
-      className="fixed inset-0 z-[200] flex items-center justify-center overflow-hidden select-none"
+      className={`fixed inset-0 z-[200] flex items-center justify-center overflow-hidden select-none ${
+        isSplitting ? "pointer-events-none" : ""
+      }`}
     >
       {/* Top & Bottom Solid Blast Shutters */}
       <div
-        data-shutter-top
-        className="absolute inset-x-0 top-0 h-1/2 border-b border-sand/15 bg-charcoal sh-tactical-grid"
+        className="absolute inset-x-0 top-0 h-1/2 border-b border-sand/15 bg-charcoal sh-tactical-grid transition-transform duration-[620ms] ease-[cubic-bezier(0.76,0,0.24,1)] will-change-transform"
+        style={{
+          transform: isSplitting
+            ? "translate3d(0, -102%, 0)"
+            : "translate3d(0, 0, 0)",
+        }}
       />
       <div
-        data-shutter-bottom
-        className="absolute inset-x-0 bottom-0 h-1/2 border-t border-sand/15 bg-charcoal sh-tactical-grid"
+        className="absolute inset-x-0 bottom-0 h-1/2 border-t border-sand/15 bg-charcoal sh-tactical-grid transition-transform duration-[620ms] ease-[cubic-bezier(0.76,0,0.24,1)] will-change-transform"
+        style={{
+          transform: isSplitting
+            ? "translate3d(0, 102%, 0)"
+            : "translate3d(0, 0, 0)",
+        }}
       />
 
       {/* Crisp center orange ignition seam */}
       <div
-        data-seam
-        className="absolute inset-x-0 top-1/2 z-10 h-[2px] -translate-y-1/2 scale-x-0 bg-orange opacity-0"
+        className="absolute inset-x-0 top-1/2 z-10 h-[2px] bg-orange transition-all duration-300 ease-out"
+        style={{
+          transform: isSplitting
+            ? "translateY(-50%) scaleX(1)"
+            : "translateY(-50%) scaleX(0)",
+          opacity: isSplitting ? 0 : 0.9,
+        }}
       />
 
       {/* Rigid Corner Tactical Reticles */}
       <span
-        data-bracket
-        className="pointer-events-none absolute top-5 left-5 z-20 h-6 w-6 border-t-2 border-l-2 border-orange opacity-0 sm:top-8 sm:left-8 sm:h-8 sm:w-8"
+        className={`pointer-events-none absolute top-5 left-5 z-20 h-6 w-6 border-t-2 border-l-2 border-orange transition-opacity duration-200 sm:top-8 sm:left-8 sm:h-8 sm:w-8 ${
+          isSplitting ? "opacity-0" : "opacity-100"
+        }`}
       />
       <span
-        data-bracket
-        className="pointer-events-none absolute top-5 right-5 z-20 h-6 w-6 border-t-2 border-r-2 border-orange opacity-0 sm:top-8 sm:right-8 sm:h-8 sm:w-8"
+        className={`pointer-events-none absolute top-5 right-5 z-20 h-6 w-6 border-t-2 border-r-2 border-orange transition-opacity duration-200 sm:top-8 sm:right-8 sm:h-8 sm:w-8 ${
+          isSplitting ? "opacity-0" : "opacity-100"
+        }`}
       />
       <span
-        data-bracket
-        className="pointer-events-none absolute bottom-5 left-5 z-20 h-6 w-6 border-b-2 border-l-2 border-sand/50 opacity-0 sm:bottom-8 sm:left-8 sm:h-8 sm:w-8"
+        className={`pointer-events-none absolute bottom-5 left-5 z-20 h-6 w-6 border-b-2 border-l-2 border-sand/50 transition-opacity duration-200 sm:bottom-8 sm:left-8 sm:h-8 sm:w-8 ${
+          isSplitting ? "opacity-0" : "opacity-100"
+        }`}
       />
       <span
-        data-bracket
-        className="pointer-events-none absolute bottom-5 right-5 z-20 h-6 w-6 border-b-2 border-r-2 border-sand/50 opacity-0 sm:bottom-8 sm:right-8 sm:h-8 sm:w-8"
+        className={`pointer-events-none absolute bottom-5 right-5 z-20 h-6 w-6 border-b-2 border-r-2 border-sand/50 transition-opacity duration-200 sm:bottom-8 sm:right-8 sm:h-8 sm:w-8 ${
+          isSplitting ? "opacity-0" : "opacity-100"
+        }`}
       />
 
-      {/* Rigid Center Lock-On Frame */}
+      {/* Rigid Center Lock-On Frame (visible immediately on first paint) */}
       <div
-        data-center-stage
-        className="relative z-20 w-[min(90vw,480px)] border border-sand/20 bg-charcoal-card/95 p-6 shadow-[0_24px_80px_rgba(0,0,0,0.85)] sm:p-8"
+        className={`relative z-20 w-[min(90vw,480px)] border border-sand/20 bg-charcoal-card/95 p-6 shadow-[0_24px_80px_rgba(0,0,0,0.85)] transition-all duration-200 sm:p-8 ${
+          isSplitting ? "scale-[0.97] opacity-0" : "scale-100 opacity-100"
+        }`}
       >
         {/* Top HUD strip */}
-        <div
-          data-hud
-          className="flex items-center justify-between border-b border-sand/15 pb-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-sand/75 opacity-0"
-        >
-          <span className="inline-flex items-center gap-2">
-            <span className="h-2 w-2 bg-orange" />
+        <div className="flex items-center justify-between gap-2 border-b border-sand/15 pb-3 font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-sand/75 sm:text-[10px] sm:tracking-[0.2em]">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap sm:gap-2">
+            <span className="h-2 w-2 shrink-0 bg-orange" />
             PALGHAR · SECTOR 01
           </span>
-          <span ref={statusTextRef} className="text-orange">
+          <span ref={statusTextRef} className="whitespace-nowrap text-orange">
             SECURING ARENAS
           </span>
         </div>
 
-        {/* Official Shambhala Logo Reveal */}
+        {/* Official Shambhala Logo */}
         <div className="my-7 flex items-center justify-center sm:my-9">
-          <div
-            data-logo-reveal
-            className="px-1"
-            style={{ clipPath: "inset(0 100% 0 0)" }}
-          >
+          <div className="px-1">
             <ShambhalaLogo
               variant="ivory"
               className="h-8 w-auto sm:h-11 md:h-12"
@@ -236,15 +215,16 @@ export function Preloader() {
         </div>
 
         {/* Rigid Precision Progress Bar & Telemetry */}
-        <div data-hud className="space-y-2.5 opacity-0">
+        <div className="space-y-2.5">
           <div className="h-[3px] w-full overflow-hidden bg-sand/15">
             <div
-              data-bar-fill
-              className="h-full w-full origin-left scale-x-0 bg-orange"
+              ref={barRef}
+              className="h-full w-full origin-left bg-orange will-change-transform"
+              style={{ transform: "scaleX(0)" }}
             />
           </div>
-          <div className="flex items-center justify-between font-mono text-[11px] font-bold uppercase tracking-[0.18em]">
-            <span className="text-ivory/55">PAINTBALL · ARCHERY · RANGE</span>
+          <div className="flex items-center justify-between gap-2 font-mono text-[9.5px] font-bold uppercase tracking-[0.12em] sm:text-[11px] sm:tracking-[0.18em]">
+            <span className="whitespace-nowrap text-ivory/55">PAINTBALL · ARCHERY · RANGE</span>
             <span ref={progressTextRef} className="text-ivory tabular-nums">
               000%
             </span>

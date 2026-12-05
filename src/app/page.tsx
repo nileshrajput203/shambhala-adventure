@@ -3,13 +3,7 @@ import { buildFAQSchema, buildPageMetadata } from "@/lib/seo";
 import { homeShowcaseFaqs } from "@/config/faqs";
 import { StructuredData } from "@/components/seo/StructuredData";
 import { HeroSection } from "@/components/home/HeroSection";
-import { MapTrailSection } from "@/components/home/MapTrailSection";
-import { NightToDaySection } from "@/components/home/NightToDaySection";
-import { ExperienceShowcaseSection } from "@/components/home/ExperienceShowcaseSection";
-import { SniperScope } from "@/components/ui/sniper-scope";
-import { AdventureReelsSection } from "@/components/home/AdventureReelsSection";
-import { FaqShowcaseSection } from "@/components/home/FaqShowcaseSection";
-import { LocationAeoCtaSection } from "@/components/home/LocationAeoCtaSection";
+import { HomeDeferredSections } from "@/components/home/HomeDeferredSections";
 
 export const metadata = buildPageMetadata({
   title: "Shambhala Adventures | Outdoor Adventure Park in Palghar near Mumbai",
@@ -23,13 +17,7 @@ export default function HomePage() {
     <>
       <StructuredData data={buildFAQSchema(homeShowcaseFaqs)} />
       <HeroSection />
-      <MapTrailSection />
-      <NightToDaySection />
-      <ExperienceShowcaseSection />
-      <SniperScope />
-      <AdventureReelsSection />
-      <FaqShowcaseSection />
-      <LocationAeoCtaSection />
+      <HomeDeferredSections />
     </>
   );
 }

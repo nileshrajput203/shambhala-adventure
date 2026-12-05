@@ -107,13 +107,14 @@ function camTo(
   node: BoardNode,
   zoom: number,
   vw: number,
-  vh: number
+  vh: number,
+  yRatio = 0.5
 ) {
   const cx = node.left + node.width / 2;
   const cy = node.top + node.height / 2;
   return {
     x: vw / 2 - cx * zoom,
-    y: vh / 2 - cy * zoom,
+    y: vh * yRatio - cy * zoom,
     scale: zoom,
   };
 }
@@ -179,16 +180,59 @@ export function MapTrailSection() {
 
       const mm = gsap.matchMedia();
 
-      const buildTimeline = (isDesktop: boolean) => {
+      const getMetrics = () => {
         const curVw = window.innerWidth;
         const curVh = window.innerHeight;
-        const focusZoom = isDesktop
-          ? Math.min(1.26, (curVw * 0.42) / 460, (curVh * 0.68) / 500)
-          : Math.min(0.76, (curVw * 0.82) / 460, (curVh * 0.58) / 500);
-        const pullZoom = isDesktop ? 0.56 : 0.31;
+        const tW = Math.min(1, Math.max(0, (curVw - 360) / (1280 - 360)));
+        const tH = Math.min(1, Math.max(0, (curVh - 420) / (900 - 420)));
+        const maxZoom = 0.88 + tW * (1.26 - 0.88);
+        const vwCap = (curVw * (0.78 - tW * 0.42)) / 375;
+        const vhCap = (curVh * (0.48 + tH * 0.2)) / 500;
+        const focusZoom = Math.min(maxZoom, vwCap, vhCap);
+        const pullZoom = 0.31 + tW * (0.56 - 0.31);
+        const yRatio = 0.54 - tW * 0.04;
+        return { curVw, curVh, focusZoom, pullZoom, yRatio };
+      };
+
+      const dynamicCam = (
+        node: BoardNode,
+        mode: "focus" | "pull" | "mid"
+      ) => ({
+        x: () => {
+          const { curVw, curVh, focusZoom, pullZoom, yRatio } = getMetrics();
+          const zoom =
+            mode === "focus"
+              ? focusZoom
+              : mode === "pull"
+                ? pullZoom
+                : pullZoom * 1.04;
+          return camTo(node, zoom, curVw, curVh, yRatio).x;
+        },
+        y: () => {
+          const { curVw, curVh, focusZoom, pullZoom, yRatio } = getMetrics();
+          const zoom =
+            mode === "focus"
+              ? focusZoom
+              : mode === "pull"
+                ? pullZoom
+                : pullZoom * 1.04;
+          return camTo(node, zoom, curVw, curVh, yRatio).y;
+        },
+        scale: () => {
+          const { focusZoom, pullZoom } = getMetrics();
+          return mode === "focus"
+            ? focusZoom
+            : mode === "pull"
+              ? pullZoom
+              : pullZoom * 1.04;
+        },
+      });
+
+      const buildTimeline = (isDesktop: boolean) => {
+        const { curVw, curVh, focusZoom, yRatio } = getMetrics();
 
         // Initial camera locked on Map 1 (fully lit, others dimmed to 15%)
-        gsap.set(world, camTo(BOARD_NODES[0], focusZoom, curVw, curVh));
+        gsap.set(world, camTo(BOARD_NODES[0], focusZoom, curVw, curVh, yRatio));
         gsap.set(tiltWrap, { rotation: -0.8 });
         gsap.set(stopEls, { opacity: (idx) => (idx === 0 ? 1 : 0.14) });
         gsap.set(pinEls, { scale: (idx) => (idx === 0 ? 1 : 0) });
@@ -205,6 +249,22 @@ export function MapTrailSection() {
             anticipatePin: 1,
             refreshPriority: 2,
             invalidateOnRefresh: true,
+            onRefreshInit: () => {
+              const m = getMetrics();
+              gsap.set(
+                world,
+                camTo(BOARD_NODES[0], m.focusZoom, m.curVw, m.curVh, m.yRatio)
+              );
+            },
+            onRefresh: (self) => {
+              if (self.progress === 0) {
+                const m = getMetrics();
+                gsap.set(
+                  world,
+                  camTo(BOARD_NODES[0], m.focusZoom, m.curVw, m.curVh, m.yRatio)
+                );
+              }
+            },
           },
         });
 
@@ -214,15 +274,8 @@ export function MapTrailSection() {
           const nextEl = stopEls[i + 1];
           const nextPin = pinEls[i + 1];
 
-          // 1. Blink / flicker active map before pulling back
-          tl.call(() => setActiveStop(i + 1))
-            .to(stopEl, {
-              opacity: 0.35,
-              repeat: 3,
-              yoyo: true,
-              duration: 0.11,
-              ease: "none",
-            });
+          // 1. Activate current stop in HUD before pulling back (no opacity flicker)
+          tl.call(() => setActiveStop(i + 1));
 
           if (!nextNode || !nextEl) {
             // Final stop hold
@@ -241,7 +294,7 @@ export function MapTrailSection() {
           tl.to(
             world,
             {
-              ...camTo(node, pullZoom, curVw, curVh),
+              ...dynamicCam(node, "pull"),
               duration: 0.9,
               ease: "power2.inOut",
             }
@@ -269,7 +322,7 @@ export function MapTrailSection() {
             .to(
               world,
               {
-                ...camTo(midNode, pullZoom * 1.04, curVw, curVh),
+                ...dynamicCam(midNode, "mid"),
                 duration: 1.45,
                 ease: "sine.inOut",
               },
@@ -296,7 +349,7 @@ export function MapTrailSection() {
           tl.to(
             world,
             {
-              ...camTo(nextNode, focusZoom, curVw, curVh),
+              ...dynamicCam(nextNode, "focus"),
               duration: 1.4,
               ease: "power2.inOut",
             },
@@ -312,7 +365,8 @@ export function MapTrailSection() {
               "<"
             )
             .to(stopEl, { opacity: 0.14, duration: 0.6 }, "<")
-            .to(nextEl, { opacity: 1, duration: 0.6 }, "<");
+            .to(nextEl, { opacity: 1, duration: 0.6 }, "<")
+            .call(() => setActiveStop(i + 2), undefined, "<0.35");
 
           if (nextPin) {
             tl.to(
@@ -528,17 +582,17 @@ export function MapTrailSection() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 sh-grain opacity-60" />
 
       {/* Top HUD Bar */}
-      <div className="pointer-events-none absolute inset-x-0 top-20 z-20 mx-auto flex max-w-[1440px] items-start justify-between px-5 sm:top-24 sm:px-8 lg:px-12">
-        <div>
+      <div className="pointer-events-none absolute inset-x-0 top-20 z-20 mx-auto flex max-w-[1440px] items-start justify-between gap-3 px-5 sm:top-24 sm:px-8 lg:px-12 [@media(max-height:540px)]:top-16">
+        <div className="min-w-0 flex-1">
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-orange sm:text-[11px]">
             Grounds Map
           </span>
-          <p className="mt-1 font-display text-xl font-extrabold uppercase tracking-tight text-ivory sm:text-3xl">
+          <p className="mt-1 font-display text-lg font-extrabold uppercase leading-tight tracking-tight text-ivory sm:text-3xl">
             {activeNode.activity.name}
           </p>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-3">
+        <div className="pointer-events-auto flex shrink-0 items-center gap-2 sm:gap-3">
           <div className="border border-sand/25 bg-charcoal/80 px-3 py-1.5 backdrop-blur-sm text-right">
             <span className="block font-mono text-[9px] uppercase tracking-[0.2em] text-sand/75">
               Zone
@@ -549,9 +603,10 @@ export function MapTrailSection() {
           </div>
           <Link
             href={`/adventures/${activeNode.activity.slug}`}
-            className="hidden sm:inline-flex items-center gap-1.5 bg-orange px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-charcoal hover:bg-orange-bright transition-colors"
+            className="inline-flex items-center gap-1.5 bg-orange px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-charcoal hover:bg-orange-bright transition-colors sm:px-4 sm:py-2.5 sm:text-[11px] sm:tracking-[0.16em]"
           >
-            Open {activeNode.activity.shortTitle}
+            <span className="sm:hidden">Open</span>
+            <span className="hidden sm:inline">Open {activeNode.activity.shortTitle}</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
         </div>

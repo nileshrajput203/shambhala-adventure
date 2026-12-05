@@ -8,6 +8,9 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
+if (typeof window !== "undefined") {
+  ScrollTrigger.config({ ignoreMobileResize: true });
+}
 
 const subscribeReducedMotion = (callback: () => void) => {
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -83,7 +86,15 @@ export function SmoothScrolling({ children }: { children: React.ReactNode }) {
       ScrollTrigger.refresh();
     }, 120);
 
+    let cancelled = false;
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) ScrollTrigger.refresh();
+      });
+    }
+
     return () => {
+      cancelled = true;
       window.clearTimeout(refreshId);
       gsap.ticker.remove(update);
     };

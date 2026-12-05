@@ -1,15 +1,17 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 interface AutoPlayVideoProps {
   src: string;
+  webmSrc?: string;
   type?: string;
   poster?: string;
   muted?: boolean;
   autoPlay?: boolean;
   loop?: boolean;
   preload?: "none" | "metadata" | "auto";
+  fadeInOnReady?: boolean;
   ariaLabel?: string;
   className?: string;
 }
@@ -19,20 +21,24 @@ interface AutoPlayVideoProps {
  * - Forces DOM `muted` & `playsInline` properties so iOS/Android Safari never blocks autoplay or shows a play button.
  * - Pauses automatically when scrolled off-screen so multiple videos never lag mobile devices.
  * - Retries play on first touch/scroll if a mobile battery-saver policy paused initial playback.
+ * - Supports WebM-first multi-source playback and optional fade-in once the first frame is ready.
  */
 export function AutoPlayVideo({
   src,
+  webmSrc,
   type,
   poster,
   muted = true,
   autoPlay = true,
   loop = true,
   preload = "metadata",
+  fadeInOnReady = false,
   ariaLabel,
   className = "",
 }: AutoPlayVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const inViewRef = useRef(true);
+  const [frameReady, setFrameReady] = useState(!fadeInOnReady);
 
   useEffect(() => {
     const el = videoRef.current;
@@ -52,6 +58,15 @@ export function AutoPlayVideo({
     el.setAttribute("playsinline", "");
     el.setAttribute("webkit-playsinline", "");
 
+    const markReady = () => {
+      if (fadeInOnReady) setFrameReady(true);
+    };
+
+    let readyRafId = 0;
+    if (fadeInOnReady && el.readyState >= 2) {
+      readyRafId = requestAnimationFrame(markReady);
+    }
+
     const tryPlay = () => {
       if (!autoPlay || !inViewRef.current) return;
       if (el.paused) {
@@ -60,6 +75,11 @@ export function AutoPlayVideo({
           p.catch(() => null);
         }
       }
+    };
+
+    const onLoadedData = () => {
+      markReady();
+      tryPlay();
     };
 
     const io = new IntersectionObserver(
@@ -80,20 +100,27 @@ export function AutoPlayVideo({
     };
 
     el.addEventListener("canplay", tryPlay);
-    el.addEventListener("loadeddata", tryPlay);
+    el.addEventListener("loadeddata", onLoadedData);
+    el.addEventListener("playing", markReady);
     window.addEventListener("touchstart", onGesture, { passive: true, once: true });
     window.addEventListener("scroll", onGesture, { passive: true, once: true });
 
     tryPlay();
 
     return () => {
+      if (readyRafId) cancelAnimationFrame(readyRafId);
       io.disconnect();
       el.removeEventListener("canplay", tryPlay);
-      el.removeEventListener("loadeddata", tryPlay);
+      el.removeEventListener("loadeddata", onLoadedData);
+      el.removeEventListener("playing", markReady);
       window.removeEventListener("touchstart", onGesture);
       window.removeEventListener("scroll", onGesture);
     };
-  }, [autoPlay, muted, src]);
+  }, [autoPlay, muted, src, webmSrc, fadeInOnReady]);
+
+  const fadeClass = fadeInOnReady
+    ? `transition-opacity duration-500 ${frameReady ? "opacity-100" : "opacity-0"}`
+    : "";
 
   return (
     <video
@@ -109,8 +136,9 @@ export function AutoPlayVideo({
       preload={preload}
       poster={poster}
       aria-label={ariaLabel}
-      className={`pointer-events-none select-none ${className}`}
+      className={`pointer-events-none select-none ${fadeClass} ${className}`}
     >
+      {webmSrc && <source src={webmSrc} type="video/webm" />}
       <source src={src} type={type ?? (src.endsWith(".mp4") ? "video/mp4" : "video/webm")} />
     </video>
   );

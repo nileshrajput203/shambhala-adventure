@@ -60,7 +60,12 @@ export function OutdoorExperiencesLettraTitle() {
         alpha: true,
         powerPreference: "high-performance",
       });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const isCoarseOrMobile = window.matchMedia(
+        "(max-width: 767px), (pointer: coarse)"
+      ).matches;
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1, isCoarseOrMobile ? 1.5 : 2)
+      );
       renderer.setSize(width, height, false);
       renderer.setClearColor(0x000000, 0);
 
@@ -216,6 +221,7 @@ export function OutdoorExperiencesLettraTitle() {
       observer.observe(container);
 
       const onPointerMove = (e: PointerEvent) => {
+        if (e.pointerType !== "mouse") return;
         const rect = container.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) return;
         const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -244,9 +250,16 @@ export function OutdoorExperiencesLettraTitle() {
 
       let lastTime = performance.now();
 
+      const wake = () => {
+        if (!cancelled && inViewport && !document.hidden && !rafId) {
+          lastTime = performance.now();
+          rafId = requestAnimationFrame(tick);
+        }
+      };
+
       const tick = (now: number) => {
         rafId = 0;
-        if (cancelled || !inViewport) return;
+        if (cancelled || !inViewport || document.hidden) return;
         const dt = Math.min((now - lastTime) / 1000, 0.05);
         lastTime = now;
 
@@ -274,10 +287,12 @@ export function OutdoorExperiencesLettraTitle() {
         text.mesh.rotation.y = currentTilt.y;
 
         renderer.render(scene, camera);
-        if (!cancelled && inViewport) {
+        if (!cancelled && inViewport && !document.hidden) {
           rafId = requestAnimationFrame(tick);
         }
       };
+
+      document.addEventListener("visibilitychange", wake);
 
       // Render one initial frame, then animate while in viewport
       renderer.render(scene, camera);
@@ -285,13 +300,14 @@ export function OutdoorExperiencesLettraTitle() {
         inViewport = true;
         isVisible = true;
         revealStartedAt = performance.now();
-        rafId = requestAnimationFrame(tick);
+        wake();
       }
 
       cleanupFn = () => {
         cancelAnimationFrame(rafId);
         observer.disconnect();
         resizeObserver.disconnect();
+        document.removeEventListener("visibilitychange", wake);
         container.removeEventListener("pointermove", onPointerMove);
         container.removeEventListener("pointerleave", onPointerLeave);
         text.mesh.removeFromParent();

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Film, Volume2, VolumeX } from "lucide-react";
 import { reelsCollection } from "@/config/media";
@@ -12,8 +12,29 @@ const DISPLAY_REELS = reelsCollection.slice(0, 5);
 
 export function AdventureReelsSection() {
   const [unmutedId, setUnmutedId] = useState<string | null>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const centerCardRef = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
   const { openComingSoon } = useComingSoonModal();
+
+  // Center the popped middle reel (Inside Shambhala) on mobile/tablet on initial mount
+  useEffect(() => {
+    const row = rowRef.current;
+    const center = centerCardRef.current;
+    if (!row || !center) return;
+
+    const centerIfScrollable = () => {
+      if (row.scrollWidth > row.clientWidth + 4) {
+        row.scrollLeft = Math.max(
+          0,
+          center.offsetLeft - row.clientWidth / 2 + center.offsetWidth / 2
+        );
+      }
+    };
+
+    const rafId = window.requestAnimationFrame(centerIfScrollable);
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
 
   return (
     <section
@@ -44,30 +65,32 @@ export function AdventureReelsSection() {
         </div>
       </div>
 
-      {/* Full-bleed 5-Card 9:16 Grid touching side walls (no side scrolling, no text overlays) */}
-      <div className="mt-10 grid w-full grid-cols-2 items-center gap-3 sm:mt-12 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 lg:gap-4 xl:gap-5">
+      {/* Full-bleed 5-Card 9:16 Showcase (swipeable snap row centered on middle reel on mobile/tablet, 5-col grid on desktop) */}
+      <div
+        ref={rowRef}
+        className="mt-10 flex w-full items-center gap-3 overflow-x-auto snap-x snap-mandatory px-5 py-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-12 sm:gap-4 sm:px-8 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0 lg:py-0 lg:gap-4 xl:gap-5"
+      >
           {DISPLAY_REELS.map((reel, idx) => {
             const isCenter = idx === 2;
-            const responsiveVisibility =
-              idx === 0 || idx === 4 ? "sm:hidden lg:block" : "";
-            const mobileHideFifth = idx === 4 ? "hidden" : "";
             const isMuted = unmutedId !== reel.id;
 
             if (reel.videoSrc) {
               return (
                 <div
                   key={reel.id}
-                  className={`group relative aspect-[9/16] w-full overflow-hidden rounded-2xl bg-charcoal ${mobileHideFifth} ${responsiveVisibility} ${
+                  ref={isCenter ? centerCardRef : undefined}
+                  className={`group relative aspect-[9/16] w-[54vw] shrink-0 snap-center overflow-hidden rounded-2xl bg-charcoal sm:w-[34vw] lg:w-full ${
                     isCenter
-                      ? "shadow-[0_24px_60px_-15px_rgba(11,11,11,0.38)] ring-1 ring-charcoal/20 sm:scale-[1.06] sm:z-10"
+                      ? "z-10 scale-[1.04] shadow-[0_24px_60px_-15px_rgba(11,11,11,0.38)] ring-1 ring-charcoal/20 sm:scale-[1.06]"
                       : "border border-charcoal/15 shadow-lg"
                   }`}
                 >
                   <AutoPlayVideo
                     src={reel.videoSrc}
+                    poster={reel.poster}
                     autoPlay={!reducedMotion}
                     muted={isMuted}
-                    preload="metadata"
+                    preload="none"
                     ariaLabel={reel.title}
                     className="h-full w-full object-cover"
                   />
@@ -99,9 +122,9 @@ export function AdventureReelsSection() {
                   })
                 }
                 aria-label={`${reel.tag} video coming soon`}
-                className={`group relative aspect-[9/16] w-full overflow-hidden rounded-2xl border border-ivory/20 bg-charcoal-card/85 text-center cursor-pointer transition-colors hover:border-orange/60 ${mobileHideFifth} ${responsiveVisibility} ${
+                className={`group relative aspect-[9/16] w-[54vw] shrink-0 snap-center overflow-hidden rounded-2xl border border-ivory/20 bg-charcoal-card/85 text-center cursor-pointer transition-colors hover:border-orange/60 sm:w-[34vw] lg:w-full ${
                   isCenter
-                    ? "shadow-[0_24px_60px_-15px_rgba(11,11,11,0.38)] sm:scale-[1.06] sm:z-10"
+                    ? "z-10 scale-[1.04] shadow-[0_24px_60px_-15px_rgba(11,11,11,0.38)] sm:scale-[1.06]"
                     : "shadow-lg"
                 }`}
               >

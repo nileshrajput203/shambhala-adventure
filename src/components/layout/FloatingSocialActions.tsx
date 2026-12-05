@@ -19,7 +19,7 @@ export function FloatingSocialActions() {
           rel="noopener noreferrer"
           aria-label="Follow Shambhala Adventures on Instagram"
           title="Instagram"
-          className="group fixed bottom-5 left-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white shadow-[0_10px_28px_rgba(0,0,0,0.38)] ring-1 ring-white/20 transition-transform duration-200 hover:scale-110 sm:bottom-7 sm:left-7 sm:h-13 sm:w-13"
+          className="group fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-30 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white shadow-[0_10px_28px_rgba(0,0,0,0.38)] ring-1 ring-white/20 transition-transform duration-200 hover:scale-110 sm:bottom-[max(1.75rem,env(safe-area-inset-bottom))] sm:left-[max(1.75rem,env(safe-area-inset-left))] sm:h-13 sm:w-13"
         >
           <InstagramIcon className="h-6 w-6" />
         </a>
@@ -28,7 +28,7 @@ export function FloatingSocialActions() {
           href="/gallery"
           aria-label="View Shambhala Adventures Gallery (Instagram link not yet configured)"
           title="Instagram"
-          className="group fixed bottom-5 left-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white shadow-[0_10px_28px_rgba(0,0,0,0.38)] ring-1 ring-white/20 transition-transform duration-200 hover:scale-110 sm:bottom-7 sm:left-7 sm:h-13 sm:w-13"
+          className="group fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-30 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white shadow-[0_10px_28px_rgba(0,0,0,0.38)] ring-1 ring-white/20 transition-transform duration-200 hover:scale-110 sm:bottom-[max(1.75rem,env(safe-area-inset-bottom))] sm:left-[max(1.75rem,env(safe-area-inset-left))] sm:h-13 sm:w-13"
         >
           <InstagramIcon className="h-6 w-6" />
         </Link>
@@ -42,7 +42,7 @@ export function FloatingSocialActions() {
           rel="noopener noreferrer"
           aria-label="Chat with Shambhala Adventures on WhatsApp"
           title="WhatsApp"
-          className="group fixed bottom-5 right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_10px_28px_rgba(0,0,0,0.38)] ring-1 ring-white/20 transition-transform duration-200 hover:scale-110 sm:bottom-7 sm:right-7 sm:h-13 sm:w-13"
+          className="group fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-30 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_10px_28px_rgba(0,0,0,0.38)] ring-1 ring-white/20 transition-transform duration-200 hover:scale-110 sm:bottom-[max(1.75rem,env(safe-area-inset-bottom))] sm:right-[max(1.75rem,env(safe-area-inset-right))] sm:h-13 sm:w-13"
         >
           <WhatsAppIcon className="h-6 w-6" />
         </a>

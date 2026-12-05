@@ -270,7 +270,7 @@ export function ComingSoonModalProvider({ children }: { children: React.ReactNod
           role="dialog"
           aria-modal="true"
           aria-labelledby="coming-soon-title"
-          className="fixed inset-0 z-[220] flex items-center justify-center p-4 sm:p-6"
+          className="fixed inset-0 z-[220] flex items-center justify-center overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6"
         >
           {/* Cinematic dark backdrop + shock caution flash */}
           <div
@@ -286,7 +286,7 @@ export function ComingSoonModalProvider({ children }: { children: React.ReactNod
 
           {/* Modal Card with cautious low-opacity cinematic blink entrance */}
           <div
-            className={`relative z-10 w-full max-w-lg overflow-hidden border border-orange/45 bg-charcoal-card text-ivory shadow-[0_30px_90px_rgba(0,0,0,0.85)] ${
+            className={`relative z-10 my-auto w-full max-w-lg max-h-[90dvh] overflow-y-auto border border-orange/45 bg-charcoal-card text-ivory shadow-[0_30px_90px_rgba(0,0,0,0.85)] ${
               reducedMotion ? "" : "animate-sh-caution-blink"
             }`}
           >

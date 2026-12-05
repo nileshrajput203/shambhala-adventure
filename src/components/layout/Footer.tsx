@@ -80,7 +80,7 @@ export function Footer() {
       background="#7D8378"
       tintFilter="sage"
       rain
-      className="[&_.fgf-in]:!pt-24 [&_.fgf-in]:!pb-24 md:[&_.fgf-in]:!pt-28 md:[&_.fgf-in]:!pb-[40px] [&_.fgf-logo]:!mt-0 [&_.fgf-word]:!leading-none"
+      className="[&_.fgf-in]:!pt-20 [&_.fgf-in]:!pb-14 md:[&_.fgf-in]:!pt-28 md:[&_.fgf-in]:!pb-[40px] [&_.fgf-logo]:!mt-0 [&_.fgf-word]:!leading-none"
     />
   );
 }

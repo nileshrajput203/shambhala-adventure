@@ -435,6 +435,10 @@ export function NightToDaySection() {
     const ro = new ResizeObserver(() => {
       st.W = el.clientWidth;
       st.H = el.clientHeight;
+      el.style.setProperty(
+        "--ntd-scale",
+        String(Math.min(1, Math.max(0.62, st.H / 700)).toFixed(3))
+      );
       const svg = tearSvgRef.current;
       if (svg) {
         svg.setAttribute("width", String(st.W));
@@ -721,7 +725,7 @@ export function NightToDaySection() {
         aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-[48%] -translate-x-1/2 -translate-y-1/2 opacity-0"
       >
-        <div className="relative flex h-[340px] w-[340px] items-center justify-center sm:h-[460px] sm:w-[460px]">
+        <div className="relative flex h-[min(340px,82vw)] w-[min(340px,82vw)] items-center justify-center sm:h-[460px] sm:w-[460px]">
           <div
             className="absolute inset-0 rounded-full"
             style={{
@@ -993,6 +997,10 @@ export function NightToDaySection() {
         </svg>
         {/* Hand Emerging From Behind Torn Breach & Holding the Location Pop-Up */}
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-4 pt-16 sm:pt-12">
+        <div
+          className="flex w-full justify-center origin-center"
+          style={{ transform: "scale(var(--ntd-scale, 1))" }}
+        >
         <div
           ref={handTiltRef}
           className="relative flex w-full max-w-[460px] flex-col items-center will-change-transform"
@@ -1278,10 +1286,11 @@ export function NightToDaySection() {
           </div>
         </div>
         </div>
+        </div>
       </div>
 
       {/* Top Scrubbed Clock Pill */}
-      <div className="pointer-events-none absolute inset-x-0 top-20 z-40 flex justify-center px-5 sm:top-24">
+      <div className="pointer-events-none absolute inset-x-0 top-20 z-40 flex justify-center px-5 sm:top-24 [@media(max-height:540px)]:top-14">
         <div
           data-clock-pill
           className="inline-flex items-center gap-2.5 border border-sand/25 bg-charcoal/75 px-4 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-sand backdrop-blur-md"

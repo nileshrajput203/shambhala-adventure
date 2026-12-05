@@ -90,6 +90,7 @@ export function ExperienceShowcaseSection() {
   const cardsGridRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const hoveredCardRef = useRef<number | null>(null);
+  const stripTouchedUntilRef = useRef(0);
 
   const total = experienceSlides.length;
   const activeSlide = experienceSlides[activeIndex];
@@ -126,9 +127,16 @@ export function ExperienceShowcaseSection() {
     let lastTime = performance.now();
     let inView = false;
 
+    const wake = () => {
+      if (inView && !document.hidden && !rafId) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
     const tick = (now: number) => {
       rafId = 0;
-      if (!inView) return;
+      if (!inView || document.hidden) return;
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
@@ -180,14 +188,12 @@ export function ExperienceShowcaseSection() {
     const io = new IntersectionObserver(
       ([entry]) => {
         inView = entry.isIntersecting;
-        if (inView && !rafId) {
-          lastTime = performance.now();
-          rafId = window.requestAnimationFrame(tick);
-        }
+        wake();
       },
       { rootMargin: "120px" }
     );
     io.observe(viewport);
+    document.addEventListener("visibilitychange", wake);
 
     // Position initial frame immediately
     const { slideW, viewportW, loopW } = metricsRef.current;
@@ -200,6 +206,7 @@ export function ExperienceShowcaseSection() {
       window.cancelAnimationFrame(rafId);
       io.disconnect();
       ro.disconnect();
+      document.removeEventListener("visibilitychange", wake);
     };
   }, [reducedMotion, total]);
 
@@ -273,8 +280,25 @@ export function ExperienceShowcaseSection() {
     return () => ctx.revert();
   }, [reducedMotion]);
 
-  // GSAP subtle spring lift on the active card
+  // GSAP subtle spring lift on the active card + auto-center mobile card strip in sync
   useEffect(() => {
+    const grid = cardsGridRef.current;
+    if (
+      grid &&
+      grid.scrollWidth > grid.clientWidth + 4 &&
+      performance.now() > stripTouchedUntilRef.current
+    ) {
+      const activeCard = cardRefs.current[activeIndex];
+      if (activeCard) {
+        const targetLeft =
+          activeCard.offsetLeft - grid.clientWidth / 2 + activeCard.offsetWidth / 2;
+        grid.scrollTo({
+          left: Math.max(0, targetLeft),
+          behavior: reducedMotion ? "auto" : "smooth",
+        });
+      }
+    }
+
     if (reducedMotion) return;
     cardRefs.current.forEach((card, idx) => {
       if (!card || hoveredCardRef.current === idx) return;
@@ -348,7 +372,13 @@ export function ExperienceShowcaseSection() {
 
         <div
           ref={cardsGridRef}
-          className="mt-9 grid grid-cols-2 gap-3.5 sm:mt-11 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 lg:gap-5 [perspective:900px]"
+          onPointerDown={() => {
+            stripTouchedUntilRef.current = performance.now() + 2500;
+          }}
+          onTouchStart={() => {
+            stripTouchedUntilRef.current = performance.now() + 2500;
+          }}
+          className="mt-9 flex gap-3 overflow-x-auto snap-x snap-mandatory px-1 py-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-11 sm:grid sm:grid-cols-5 sm:gap-3.5 sm:overflow-visible sm:px-0 sm:py-0 lg:gap-5 [perspective:900px]"
         >
           {experienceSlides.map((item, idx) => {
             const isActive = idx === activeIndex;
@@ -362,11 +392,7 @@ export function ExperienceShowcaseSection() {
                 onClick={() => jumpToIndex(idx)}
                 onPointerMove={(e) => handleCardPointerMove(idx, e)}
                 onPointerLeave={() => handleCardPointerLeave(idx)}
-                className={`group cursor-pointer text-center focus:outline-none will-change-transform ${
-                  idx === experienceSlides.length - 1
-                    ? "col-span-2 mx-auto w-[calc(50%-0.4375rem)] sm:col-span-1 sm:w-full"
-                    : ""
-                }`}
+                className="group w-[44vw] shrink-0 snap-center cursor-pointer text-center focus:outline-none will-change-transform sm:w-full"
               >
                 <div
                   className={`relative aspect-[3/4] w-full overflow-hidden rounded-xl border transition-all duration-300 ${
@@ -407,7 +433,7 @@ export function ExperienceShowcaseSection() {
         onMouseLeave={() => {
           isHoveringRef.current = false;
         }}
-        className="relative mt-12 w-full overflow-hidden py-2 sm:mt-14 [--slide-w:82vw] [--gap:12px] sm:[--slide-w:74vw] sm:[--gap:18px] lg:[--slide-w:min(68vw,1040px)] lg:[--gap:24px]"
+        className="relative mt-12 w-full overflow-hidden py-2 sm:mt-14 [--slide-w:84vw] [--gap:12px] sm:[--slide-w:74vw] sm:[--gap:18px] lg:[--slide-w:min(68vw,1040px)] lg:[--gap:24px]"
       >
         <div
           ref={trackRef}
@@ -420,7 +446,7 @@ export function ExperienceShowcaseSection() {
               <div
                 key={`${slide.id}-${i}`}
                 ref={i === 0 ? firstSlideRef : undefined}
-                className={`relative aspect-[4/5] max-h-[540px] w-[var(--slide-w)] shrink-0 overflow-hidden rounded-2xl bg-charcoal transition-[opacity,box-shadow] duration-500 sm:aspect-[16/9] ${
+                className={`relative aspect-[4/3] max-h-[min(540px,72svh)] w-[var(--slide-w)] shrink-0 overflow-hidden rounded-2xl bg-charcoal transition-[opacity,box-shadow] duration-500 sm:aspect-[16/9] ${
                   isCurrent
                     ? "opacity-100 shadow-2xl"
                     : "opacity-80"
@@ -439,17 +465,17 @@ export function ExperienceShowcaseSection() {
                 />
 
                 {/* Centered Editorial Staging Typography (No Box Background) */}
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-12 pb-14 text-center sm:px-6 sm:pb-14">
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-orange drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)] sm:text-xs sm:tracking-[0.26em]">
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-10 pb-11 text-center sm:px-16 sm:pb-16 lg:px-20">
+                  <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-orange drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)] sm:text-xs sm:tracking-[0.26em]">
                     &ldquo;Coming Soon,&rdquo; &middot; Still In Staging
                   </span>
-                  <p className="mt-2.5 max-w-2xl font-display text-2xl font-extrabold uppercase leading-[0.98] tracking-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.6)] sm:text-5xl lg:text-[3.5rem]">
+                  <p className="mt-1.5 max-w-2xl font-display text-lg font-extrabold uppercase leading-[1.04] tracking-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.6)] sm:mt-2.5 sm:text-3xl md:text-4xl xl:text-[3.25rem]">
                     {slide.sarcasticPitch}
                   </p>
                 </div>
 
                 <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 sm:gap-4 sm:p-8">
-                  <h3 className="font-display text-xl font-extrabold uppercase tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.55)] sm:text-4xl">
+                  <h3 className="font-display text-lg font-extrabold uppercase tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.55)] sm:text-4xl">
                     {slide.label}
                   </h3>
 
@@ -470,7 +496,7 @@ export function ExperienceShowcaseSection() {
                     <Link
                       href={slide.href}
                       aria-label={`Explore ${slide.label}`}
-                      className="hidden sm:inline-flex h-9 w-9 items-center justify-center border border-ivory/35 bg-charcoal/65 text-ivory backdrop-blur-sm transition-colors hover:border-orange hover:text-orange"
+                      className="inline-flex h-10 w-10 items-center justify-center border border-ivory/35 bg-charcoal/65 text-ivory backdrop-blur-sm transition-colors hover:border-orange hover:text-orange sm:h-9 sm:w-9"
                     >
                       <ArrowUpRight className="h-4 w-4" />
                     </Link>

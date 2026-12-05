@@ -2516,9 +2516,15 @@ export function SniperScope({
     let raf = 0;
     let inView = false;
     let last = performance.now();
+    const wake = () => {
+      if (inView && !document.hidden && !raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
+    };
     const frame = (now: number) => {
       raf = 0;
-      if (!inView) return;
+      if (!inView || document.hidden) return;
       const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
       last = now;
       update(dt);
@@ -2529,14 +2535,12 @@ export function SniperScope({
     const io = new IntersectionObserver(
       ([entry]) => {
         inView = entry.isIntersecting;
-        if (inView && !raf) {
-          last = performance.now();
-          raf = requestAnimationFrame(frame);
-        }
+        wake();
       },
       { threshold: 0.02 }
     );
     io.observe(root);
+    document.addEventListener("visibilitychange", wake);
 
     // Paint initial static frame once so section is crisp immediately on entry
     render();
@@ -2545,6 +2549,7 @@ export function SniperScope({
       cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();
+      document.removeEventListener("visibilitychange", wake);
       timers.forEach(clearTimeout);
       root.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointermove", onMove);
@@ -2697,7 +2702,7 @@ export function SniperScope({
         </div>
 
         {/* Mobile / Tablet Compact Raw Callout + Thumb Fire Button */}
-        <div className="pointer-events-none absolute inset-x-4 bottom-20 flex flex-col items-center gap-2 text-center lg:hidden">
+        <div className="pointer-events-none absolute inset-x-4 bottom-20 flex flex-col items-center gap-2 text-center lg:hidden [@media(max-height:540px)]:bottom-3">
           {mobileAimLocked ? (
             <button
               type="button"
@@ -2718,6 +2723,9 @@ export function SniperScope({
                 </span>
                 <PogoTvEmblem className="h-8 w-auto -rotate-2" />
               </div>
+              <p className="hidden font-mono text-[10px] leading-snug text-sand/60 sm:block">
+                *Just kidding — zero real discounts. Purely a prank for bragging rights.
+              </p>
             </>
           )}
         </div>
@@ -2725,7 +2733,7 @@ export function SniperScope({
         {/* You Got Pranked Overlay */}
         {prankBanner && (
           <div className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-black/70 px-5 backdrop-blur-sm">
-            <div className="max-w-md border-2 border-orange bg-[#0B0B0B] p-6 text-center shadow-[0_24px_80px_rgba(0,0,0,0.9)] sm:p-8">
+            <div className="max-h-[85dvh] max-w-md overflow-y-auto border-2 border-orange bg-[#0B0B0B] p-6 text-center shadow-[0_24px_80px_rgba(0,0,0,0.9)] sm:p-8">
               <span className="inline-block border border-orange/60 bg-orange/15 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-orange">
                 {prankBanner.type === "pranked"
                   ? `Cleared in ${prankBanner.seconds}s`

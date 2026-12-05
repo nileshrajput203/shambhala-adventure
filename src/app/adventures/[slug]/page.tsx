@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, CheckCircle2, ShieldAlert, Users, Wrench } from "lucide-react";
@@ -35,7 +35,7 @@ export async function generateMetadata({
   });
 }
 
-export default async function ActivityDetailPage({
+async function ActivityDetailContent({
   params,
 }: {
   params: Promise<{ slug: string }>;
@@ -289,5 +289,17 @@ export default async function ActivityDetailPage({
         </div>
       </section>
     </>
+  );
+}
+
+export default function ActivityDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  return (
+    <Suspense fallback={<div className="min-h-dvh bg-charcoal" />}>
+      <ActivityDetailContent params={params} />
+    </Suspense>
   );
 }

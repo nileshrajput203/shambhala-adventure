@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef } from "react";
+import Image from "next/image";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -48,24 +49,34 @@ export function HeroSection() {
     <section
       ref={heroRef}
       aria-label="Shambhala Adventures Hero"
-      className="relative h-[100svh] min-h-[560px] overflow-hidden bg-charcoal"
+      className="relative h-[100svh] min-h-[min(560px,100svh)] overflow-hidden bg-charcoal"
     >
       {/* Screen-reader / SEO H1 with zero visible overlay text */}
       <h1 className="sr-only">
         Shambhala Adventures — Outdoor Adventure Park in Palghar near Mumbai
       </h1>
 
-      {/* Full-bleed Hero Video */}
+      {/* Full-bleed Hero Instant-Paint Backdrop + Video */}
       <div
         ref={videoWrapRef}
         className="absolute inset-0 z-0 will-change-transform"
       >
+        <Image
+          src={heroVideoConfig.poster}
+          alt="Shambhala Adventures outdoor arenas preview"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center"
+        />
         <AutoPlayVideo
+          webmSrc={heroVideoConfig.webmSrc}
           src={heroVideoConfig.src}
           poster={heroVideoConfig.poster}
           preload="auto"
+          fadeInOnReady
           ariaLabel="Shambhala Adventures outdoor arenas preview"
-          className="h-full w-full object-cover object-center"
+          className="relative z-[1] h-full w-full object-cover object-center"
         />
       </div>
 

@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react"
 
 /**
@@ -72,39 +73,39 @@ const IMG_BASE = "https://kedhar-components.pages.dev/fuzzy-gaze-footer/"
 
 const DEFAULT_COLUMNS: FooterColumn[] = [
   {
-    title: "Wander",
+    title: "Adventures",
     links: [
-      { label: "Projects", href: "#" },
-      { label: "Studio", href: "#" },
-      { label: "Sketchbook", href: "#" },
-      { label: "Journal", href: "#" },
+      { label: "All Adventures", href: "/adventures" },
+      { label: "Paintball", href: "/adventures/paintball" },
+      { label: "Target Shooting", href: "/adventures/target-shooting" },
+      { label: "Archery", href: "/adventures/archery" },
     ],
   },
   {
-    title: "Follow",
+    title: "Destination",
     links: [
-      { label: "Newsletter", href: "#" },
-      { label: "Podcast", href: "#" },
-      { label: "Feed", href: "#" },
-      { label: "Community", href: "#" },
+      { label: "Experiences", href: "/experiences" },
+      { label: "Café & Garden", href: "/cafe-garden" },
+      { label: "Visual Gallery", href: "/gallery" },
+      { label: "About Us", href: "/about" },
     ],
   },
   {
-    title: "Small print",
+    title: "Plan Visit",
     links: [
-      { label: "Uses", href: "#" },
-      { label: "Changelog", href: "#" },
-      { label: "Thanks", href: "#" },
-      { label: "Privacy", href: "#" },
+      { label: "Visit & Map", href: "/visit" },
+      { label: "Visitor FAQs", href: "/faq" },
+      { label: "Enquiry Form", href: "/contact" },
+      { label: "Cricket Net", href: "/adventures/cricket" },
     ],
   },
   {
-    title: "Reach out",
+    title: "Legal",
     links: [
-      { label: "Say hi", href: "#" },
-      { label: "Careers", href: "#" },
-      { label: "Book a chat", href: "#" },
-      { label: "Start a brief", href: "#" },
+      { label: "Privacy Policy", href: "/privacy-policy" },
+      { label: "Terms", href: "/terms-and-conditions" },
+      { label: "Cancellations", href: "/cancellation-policy" },
+      { label: "Contact", href: "/contact" },
     ],
   },
 ]
@@ -245,11 +246,11 @@ const CSS =
   ".fgf-logo:focus-visible,.fgf-link:focus-visible,.fgf-mail:focus-visible{outline:2px solid #fff;outline-offset:6px}" +
   ".fgf-word{display:block;font-family:FgfScript,'Brush Script MT','Segoe Script',cursive;font-size:clamp(58px,5.3cqw,76px);font-weight:400;line-height:1;white-space:nowrap;-webkit-text-stroke:.012em currentColor}" +
   ".fgf-gap{flex:1 0 auto;min-height:200px}" +
-  ".fgf-mail{position:relative;align-self:center;max-width:100%;font-family:FgfDisplay,'Arial Black',Impact,sans-serif;font-size:clamp(17px,5.6cqw,26px);font-weight:400;line-height:1;text-transform:uppercase;text-decoration:none;white-space:nowrap;color:#fffbea;text-shadow:0 1px 10px rgba(52,66,150,.28)}" +
+  ".fgf-mail{position:relative;align-self:center;max-width:100%;font-family:FgfDisplay,'Arial Black',Impact,sans-serif;font-size:clamp(15px,4.9cqw,26px);font-weight:400;line-height:1;text-transform:uppercase;text-decoration:none;white-space:nowrap;color:#fffbea;text-shadow:0 1px 10px rgba(52,66,150,.28)}" +
   ".fgf-mail::after{bottom:-9px;height:2px}" +
   "@media (hover:hover){.fgf-link:hover,.fgf-mail:hover{color:#fff}.fgf-link:hover::after,.fgf-mail:hover::after{transform:scaleX(1);transform-origin:0 50%}}" +
-  "@container (max-width:959px){.fgf-top{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;row-gap:40px}.fgf-logo{grid-column:1 / -1;grid-row:1;margin-top:-14px}.fgf-nav{grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;justify-self:stretch}.fgf-nav-a{grid-column:1}.fgf-nav-b{grid-column:2}.fgf-col,.fgf-col:last-child{min-width:0}.fgf-gap{min-height:calc(var(--fgf-a) * (1 - var(--fgf-crown)) - 30px)}}" +
-  "@container (max-width:599px){.fgf-in{padding:44px 24px 34px}.fgf-top{row-gap:34px}.fgf-nav-a,.fgf-nav-b{grid-column:1 / -1}.fgf-nav-b{grid-row:3}.fgf-head{margin-bottom:19px}.fgf-list{row-gap:18px}}" +
+  "@container (max-width:959px){.fgf-in{padding:52px 24px 36px}.fgf-art{--fgf-top:26%}.fgf-top{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:16px}.fgf-nav{column-gap:16px}.fgf-col,.fgf-col:last-child{min-width:0}.fgf-head{font-size:13px;margin-bottom:16px}.fgf-list{row-gap:14px}.fgf-link{font-size:13.5px}.fgf-logo{padding:0 8px}.fgf-gap{min-height:calc(var(--fgf-a) * (1 - var(--fgf-crown)) - 40px)}}" +
+  "@container (max-width:599px){.fgf-in{padding:44px 16px 34px}.fgf-art{--fgf-top:clamp(195px,31svh,270px)}.fgf-art,.fgf-gap{--fgf-w:calc(max(155cqw,610px) * 1.006)}.fgf-gap{min-height:calc(var(--fgf-a) * (1 - var(--fgf-crown)) - 95px)}.fgf-mail{font-size:clamp(12.5px,3.8cqw,18px)}.fgf-top{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px;row-gap:18px}.fgf-logo{grid-column:1 / -1;grid-row:1;margin-top:0}.fgf-nav{grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px;justify-self:stretch}.fgf-nav-a{grid-column:1}.fgf-nav-b{grid-column:2}.fgf-head{font-size:11px;line-height:14px;margin-bottom:10px}.fgf-list{row-gap:8px}.fgf-link{font-size:10.5px;line-height:14px;white-space:normal}}" +
   "@media (prefers-reduced-motion:reduce){.fgf-link,.fgf-link::after,.fgf-mail::after,.fgf-eye{transition:none}}" +
   ".fgf-root[data-tint='sage'] .fgf-rim{background:radial-gradient(closest-side,rgba(255,190,120,0) 98.1%,rgba(255,168,76,.42) 98.5%,rgba(245,124,0,.28) 100%)}" +
   ".fgf-root[data-tint='sage'] .fgf-ball{background:radial-gradient(circle at 46% 38%,#fff 0,#fcfdfb 44%,#e8ece5 70%,#c8d0c4 88%,#9fa89b 100%)}" +
@@ -258,9 +259,9 @@ const CSS =
   ".fgf-root[data-tint='sage'] .fgf-mail{text-shadow:0 1px 10px rgba(34,40,30,.32)}"
 
 export default function FuzzyGazeFooter({
-  wordmark = "Wooly",
+  wordmark = "Shambhala Adventures",
   wordmarkNode,
-  wordmarkHref = "#",
+  wordmarkHref = "/",
   columns = DEFAULT_COLUMNS,
   email = "hello@example.com",
   bottomLabel,
@@ -483,7 +484,8 @@ export default function FuzzyGazeFooter({
       const rect = root.getBoundingClientRect()
       width = Math.max(1, rect.width)
       height = Math.max(1, rect.height)
-      dpr = Math.min(2, window.devicePixelRatio || 1)
+      const isCoarseOrMobile = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches
+      dpr = Math.min(isCoarseOrMobile ? 1.5 : 2, window.devicePixelRatio || 1)
       canvas.width = Math.round(width * dpr)
       canvas.height = Math.round(height * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -575,6 +577,33 @@ export default function FuzzyGazeFooter({
   const ctaText = bottomLabel ?? email
   const ctaHref = bottomHref ?? "mailto:" + email
 
+  const renderLink = (
+    href: string,
+    classNameValue: string,
+    children: ReactNode,
+    ariaLabelValue?: string,
+  ) => {
+    if (href.startsWith("/")) {
+      return (
+        <Link className={classNameValue} href={href} aria-label={ariaLabelValue}>
+          {children}
+        </Link>
+      )
+    }
+    const isExternal = href.startsWith("http://") || href.startsWith("https://")
+    return (
+      <a
+        className={classNameValue}
+        href={href}
+        aria-label={ariaLabelValue}
+        target={isExternal ? "_blank" : undefined}
+        rel={isExternal ? "noopener noreferrer" : undefined}
+      >
+        {children}
+      </a>
+    )
+  }
+
   return (
     <footer
       ref={rootRef}
@@ -635,7 +664,7 @@ export default function FuzzyGazeFooter({
           className="fgf-img"
           src={image}
           srcSet={imageSmall ? imageSmall + " 960w, " + image + " 1536w" : undefined}
-          sizes={imageSmall ? "max(100vw, 640px)" : undefined}
+          sizes={imageSmall ? "(max-width: 599px) max(155vw, 610px), max(100vw, 640px)" : undefined}
           width={1536}
           height={1024}
           alt=""
@@ -745,9 +774,7 @@ export default function FuzzyGazeFooter({
                   <ul className="fgf-list">
                     {column.links.map((link) => (
                       <li key={link.label}>
-                        <a className="fgf-link" href={link.href}>
-                          {link.label}
-                        </a>
+                        {renderLink(link.href, "fgf-link", link.label)}
                       </li>
                     ))}
                   </ul>
@@ -755,18 +782,19 @@ export default function FuzzyGazeFooter({
               ))}
             </nav>
           ))}
-          <a className="fgf-logo" href={wordmarkHref} aria-label={wordmark}>
+          {renderLink(
+            wordmarkHref,
+            "fgf-logo",
             <span ref={wordRef} className="fgf-word" aria-hidden="true">
               {wordmarkNode ?? wordmark}
-            </span>
-          </a>
+            </span>,
+            wordmark,
+          )}
         </div>
 
         <div className="fgf-gap" />
 
-        <a className="fgf-mail" href={ctaHref}>
-          {ctaText}
-        </a>
+        {renderLink(ctaHref, "fgf-mail", ctaText)}
       </div>
     </footer>
   )

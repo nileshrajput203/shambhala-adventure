@@ -63,25 +63,29 @@ export function Navbar() {
     };
   }, []);
 
-  // Lock body scroll & animate mobile drawer
+  // Lock body scroll & animate mobile drawer (only touch overflow when mobile drawer actually opens)
   useEffect(() => {
-    document.body.style.overflow = mobileOpen ? "hidden" : "";
-    if (!mobileOpen || !mobileMenuRef.current || reducedMotion) return;
+    if (!mobileOpen) return;
 
-    const items = mobileMenuRef.current.querySelectorAll("[data-mobile-item]");
-    gsap.fromTo(
-      mobileMenuRef.current,
-      { opacity: 0 },
-      { opacity: 1, duration: 0.25, ease: "power2.out" }
-    );
-    gsap.fromTo(
-      items,
-      { y: 24, opacity: 0 },
-      { y: 0, opacity: 1, duration: 0.45, stagger: 0.045, ease: "power3.out" }
-    );
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    if (mobileMenuRef.current && !reducedMotion) {
+      const items = mobileMenuRef.current.querySelectorAll("[data-mobile-item]");
+      gsap.fromTo(
+        mobileMenuRef.current,
+        { opacity: 0 },
+        { opacity: 1, duration: 0.25, ease: "power2.out" }
+      );
+      gsap.fromTo(
+        items,
+        { y: 24, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.45, stagger: 0.045, ease: "power3.out" }
+      );
+    }
 
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = prevOverflow;
     };
   }, [mobileOpen, reducedMotion]);
 
@@ -99,10 +103,10 @@ export function Navbar() {
         <div className="mx-auto grid max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 sm:px-8 lg:px-8 xl:px-10">
           {/* Left Navigation (Desktop) / Balance Spacer (Mobile) */}
           <div className="flex items-center">
-            <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-3 xl:gap-6 whitespace-nowrap">
+            <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-2 xl:gap-6 whitespace-nowrap">
               <Link
                 href="/"
-                className={`text-[11px] xl:text-xs font-semibold uppercase tracking-[0.11em] xl:tracking-[0.15em] transition-colors ${
+                className={`text-[11px] xl:text-xs font-semibold uppercase tracking-[0.08em] xl:tracking-[0.15em] transition-colors ${
                   pathname === "/" ? "text-orange" : "text-ivory/85 hover:text-ivory"
                 }`}
               >
@@ -116,7 +120,7 @@ export function Navbar() {
                   aria-expanded={adventuresOpen}
                   aria-haspopup="true"
                   onClick={() => setDropdownPath(adventuresOpen ? null : pathname)}
-                  className={`inline-flex items-center gap-1 text-[11px] xl:text-xs font-semibold uppercase tracking-[0.11em] xl:tracking-[0.15em] transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1 text-[11px] xl:text-xs font-semibold uppercase tracking-[0.08em] xl:tracking-[0.15em] transition-colors cursor-pointer ${
                     isAdventureActive ? "text-orange" : "text-ivory/85 hover:text-ivory"
                   }`}
                 >
@@ -136,6 +140,7 @@ export function Navbar() {
                       </span>
                       <Link
                         href="/adventures"
+                        onClick={() => setDropdownPath(null)}
                         className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-orange hover:underline"
                       >
                         All Adventures
@@ -147,6 +152,7 @@ export function Navbar() {
                         <li key={activity.id}>
                           <Link
                             href={`/adventures/${activity.slug}`}
+                            onClick={() => setDropdownPath(null)}
                             className={`group flex items-start justify-between p-2.5 transition-colors ${
                               pathname === `/adventures/${activity.slug}`
                                 ? "bg-olive text-ivory"
@@ -181,7 +187,7 @@ export function Navbar() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`text-[11px] xl:text-xs font-semibold uppercase tracking-[0.11em] xl:tracking-[0.15em] transition-colors ${
+                    className={`text-[11px] xl:text-xs font-semibold uppercase tracking-[0.08em] xl:tracking-[0.15em] transition-colors ${
                       active ? "text-orange" : "text-ivory/85 hover:text-ivory"
                     }`}
                   >
@@ -202,15 +208,15 @@ export function Navbar() {
           </Link>
 
           {/* Right Navigation, Desktop CTA & Mobile Trigger */}
-          <div className="flex items-center justify-end gap-3 xl:gap-6">
-            <nav aria-label="Secondary navigation" className="hidden lg:flex items-center gap-3 xl:gap-6 whitespace-nowrap">
+          <div className="flex items-center justify-end gap-2 xl:gap-6">
+            <nav aria-label="Secondary navigation" className="hidden lg:flex items-center gap-2 xl:gap-6 whitespace-nowrap">
               {primaryLinks.slice(3).map((item) => {
                 const active = pathname === item.href;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`text-[11px] xl:text-xs font-semibold uppercase tracking-[0.11em] xl:tracking-[0.15em] transition-colors ${
+                    className={`text-[11px] xl:text-xs font-semibold uppercase tracking-[0.08em] xl:tracking-[0.15em] transition-colors ${
                       active ? "text-orange" : "text-ivory/85 hover:text-ivory"
                     }`}
                   >
@@ -253,7 +259,7 @@ export function Navbar() {
           role="dialog"
           aria-modal="true"
           aria-label="Mobile Navigation"
-          className="fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-charcoal px-6 pt-24 pb-8 lg:hidden"
+          className="fixed inset-0 z-40 flex h-dvh flex-col justify-between overflow-y-auto bg-charcoal px-6 pt-24 pb-[max(2rem,env(safe-area-inset-bottom))] lg:hidden"
         >
           <div className="space-y-6">
             <div data-mobile-item>
@@ -264,6 +270,7 @@ export function Navbar() {
                 <li>
                   <Link
                     href="/"
+                    onClick={() => setMobilePath(null)}
                     className={`block font-display text-3xl font-bold uppercase tracking-tight ${
                       pathname === "/" ? "text-orange" : "text-ivory"
                     }`}
@@ -274,6 +281,7 @@ export function Navbar() {
                 <li>
                   <Link
                     href="/adventures"
+                    onClick={() => setMobilePath(null)}
                     className={`block font-display text-3xl font-bold uppercase tracking-tight ${
                       pathname === "/adventures" ? "text-orange" : "text-ivory"
                     }`}
@@ -285,6 +293,7 @@ export function Navbar() {
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      onClick={() => setMobilePath(null)}
                       className={`block font-display text-3xl font-bold uppercase tracking-tight ${
                         pathname === item.href ? "text-orange" : "text-ivory"
                       }`}
@@ -296,6 +305,7 @@ export function Navbar() {
                 <li>
                   <Link
                     href="/visit"
+                    onClick={() => setMobilePath(null)}
                     className={`block font-display text-3xl font-bold uppercase tracking-tight ${
                       pathname === "/visit" ? "text-orange" : "text-ivory"
                     }`}
@@ -306,6 +316,7 @@ export function Navbar() {
                 <li>
                   <Link
                     href="/faq"
+                    onClick={() => setMobilePath(null)}
                     className={`block font-display text-3xl font-bold uppercase tracking-tight ${
                       pathname === "/faq" ? "text-orange" : "text-ivory"
                     }`}
@@ -325,6 +336,7 @@ export function Navbar() {
                   <Link
                     key={act.id}
                     href={`/adventures/${act.slug}`}
+                    onClick={() => setMobilePath(null)}
                     className="border border-sand/20 bg-olive/35 px-3 py-2.5 text-xs font-semibold uppercase tracking-wider text-ivory hover:border-orange"
                   >
                     <span className="block font-mono text-[10px] text-orange">
