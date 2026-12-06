@@ -10,9 +10,9 @@ gsap.registerPlugin(ScrollTrigger);
 
 type Stage = "loading" | "splitting" | "done";
 
-const LOAD_DURATION_MS = 800;
-const SPLIT_DURATION_MS = 420;
-const SAFETY_SPLIT_MS = 2800;
+const LOAD_DURATION_MS = 650;
+const SPLIT_DURATION_MS = 380;
+const SAFETY_SPLIT_MS = 2200;
 
 export function Preloader() {
   const barRef = useRef<HTMLDivElement>(null);
@@ -26,7 +26,7 @@ export function Preloader() {
     if (doneRef.current) return;
 
     try {
-      if (window.sessionStorage.getItem("sh_preloaded") === "1") {
+      if (window.localStorage.getItem("sh_visited_v1") === "1") {
         doneRef.current = true;
         setStage("done");
         return;
@@ -50,7 +50,7 @@ export function Preloader() {
       finished = true;
       doneRef.current = true;
       try {
-        window.sessionStorage.setItem("sh_preloaded", "1");
+        window.localStorage.setItem("sh_visited_v1", "1");
       } catch {
         // Ignore storage access errors
       }
@@ -146,6 +146,7 @@ export function Preloader() {
 
   return (
     <div
+      data-sh-preloader
       aria-hidden="true"
       className={`fixed inset-0 z-[200] flex items-center justify-center overflow-hidden select-none ${
         isSplitting ? "pointer-events-none" : ""

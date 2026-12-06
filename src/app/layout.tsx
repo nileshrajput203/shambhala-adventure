@@ -67,6 +67,11 @@ export default function RootLayout({
       className={`${barlowCondensed.variable} ${plusJakartaSans.variable} ${spaceMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-charcoal text-ivory font-sans">
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("sh_visited_v1")==="1"){var s=document.createElement("style");s.id="sh-preload-skip";s.textContent="[data-sh-preloader]{display:none!important}";document.head.appendChild(s)}}catch(e){}`,
+          }}
+        />
         <AnalyticsScript />
         <StructuredData data={buildLocalBusinessSchema()} />
         <StructuredData data={buildWebSiteSchema()} />

@@ -481,14 +481,21 @@ export default function FuzzyGazeFooter({
 
     const resize = () => {
       const rect = root.getBoundingClientRect()
-      width = Math.max(1, rect.width)
-      height = Math.max(1, rect.height)
+      const nextW = Math.max(1, Math.round(rect.width))
+      const nextH = Math.max(1, Math.round(rect.height))
+      if (Math.abs(nextW - width) < 3 && Math.abs(nextH - height) < 3 && drops.length > 0) {
+        return
+      }
+      width = nextW
+      height = nextH
       const isCoarseOrMobile = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches
-      dpr = Math.min(isCoarseOrMobile ? 1.5 : 2, window.devicePixelRatio || 1)
+      dpr = Math.min(isCoarseOrMobile ? 1.25 : 1.5, window.devicePixelRatio || 1)
       canvas.width = Math.round(width * dpr)
       canvas.height = Math.round(height * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      const count = Math.min(170, Math.max(65, Math.floor(width / 8.5)))
+      const count = isCoarseOrMobile
+        ? Math.min(48, Math.max(28, Math.floor(width / 12)))
+        : Math.min(110, Math.max(55, Math.floor(width / 11)))
       drops = Array.from({ length: count }, () => makeDrop(true))
     }
 
@@ -499,29 +506,35 @@ export default function FuzzyGazeFooter({
       }
     }
 
+    const BUCKETS = [0.16, 0.26, 0.36] as const
+
     function frame(now: number) {
       raf = 0
       if (!onScreen || document.hidden || !ctx) return
-      const dt = Math.min(0.05, (now - last) / 1000)
+      const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000))
       last = now
 
       ctx.clearRect(0, 0, width, height)
       ctx.lineCap = "round"
+
+      // Batch drops into 3 opacity buckets so we issue 3 stroke() calls instead of 100+
+      const bucketPaths: [number, number, number, number][][] = [[], [], []]
 
       for (let i = 0; i < drops.length; i++) {
         const d = drops[i]
         d.x += d.vx * dt
         d.y += d.vy * dt
 
-        ctx.strokeStyle = `rgba(244, 249, 246, ${d.alpha.toFixed(3)})`
-        ctx.lineWidth = d.width
-        ctx.beginPath()
-        ctx.moveTo(d.x, d.y)
-        ctx.lineTo(d.x - d.vx * 0.022 * (d.len / 18), d.y - d.len)
-        ctx.stroke()
+        const bIdx = d.alpha < 0.2 ? 0 : d.alpha < 0.3 ? 1 : 2
+        bucketPaths[bIdx].push([
+          d.x,
+          d.y,
+          d.x - d.vx * 0.022 * (d.len / 18),
+          d.y - d.len,
+        ])
 
         if (d.y - d.len > height) {
-          if (Math.random() < 0.25 && splashes.length < 28) {
+          if (Math.random() < 0.22 && splashes.length < 18) {
             splashes.push({
               x: d.x,
               y: height - 4 - Math.random() * 14,
@@ -532,6 +545,20 @@ export default function FuzzyGazeFooter({
           }
           drops[i] = makeDrop(false)
         }
+      }
+
+      for (let b = 0; b < 3; b++) {
+        const segs = bucketPaths[b]
+        if (!segs.length) continue
+        ctx.strokeStyle = `rgba(244, 249, 246, ${BUCKETS[b]})`
+        ctx.lineWidth = b === 2 ? 1.3 : 0.9
+        ctx.beginPath()
+        for (let j = 0; j < segs.length; j++) {
+          const [x1, y1, x2, y2] = segs[j]
+          ctx.moveTo(x1, y1)
+          ctx.lineTo(x2, y2)
+        }
+        ctx.stroke()
       }
 
       for (let i = splashes.length - 1; i >= 0; i--) {
@@ -628,27 +655,6 @@ export default function FuzzyGazeFooter({
           <feComposite in="soft" in2="grain" operator="arithmetic" k1="0" k2="1" k3="0" k4="0" result="eroded" />
           <feGaussianBlur in="eroded" stdDeviation="0.5" />
         </filter>
-        {tintFilter === "sage" && (
-          <filter
-            id={tintId}
-            x="0%"
-            y="0%"
-            width="100%"
-            height="100%"
-            colorInterpolationFilters="sRGB"
-          >
-            <feColorMatrix
-              type="matrix"
-              values="0.25 0.55 0.20 0 0  0.25 0.55 0.20 0 0  0.25 0.55 0.20 0 0  0 0 0 1 0"
-              result="luma"
-            />
-            <feComponentTransfer in="luma">
-              <feFuncR type="gamma" amplitude="1" exponent="2.049" offset="0" />
-              <feFuncG type="gamma" amplitude="1.048" exponent="2.049" offset="0" />
-              <feFuncB type="gamma" amplitude="0.96" exponent="2.049" offset="0" />
-            </feComponentTransfer>
-          </filter>
-        )}
       </svg>
 
       <div
@@ -672,7 +678,10 @@ export default function FuzzyGazeFooter({
           onLoad={() => setReady(true)}
           style={{
             maxWidth: "none",
-            filter: tintFilter === "sage" ? `url(#${tintId})` : undefined,
+            filter:
+              tintFilter === "sage"
+                ? "grayscale(1) contrast(1.12) brightness(0.86) sepia(0.14) hue-rotate(55deg)"
+                : undefined,
           }}
         />
         {eyes.map((eye, i) => {

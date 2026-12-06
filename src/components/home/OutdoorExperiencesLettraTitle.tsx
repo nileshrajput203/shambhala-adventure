@@ -64,7 +64,7 @@ export function OutdoorExperiencesLettraTitle() {
         "(max-width: 767px), (pointer: coarse)"
       ).matches;
       renderer.setPixelRatio(
-        Math.min(window.devicePixelRatio || 1, isCoarseOrMobile ? 1.25 : 1.5)
+        Math.min(window.devicePixelRatio || 1, isCoarseOrMobile ? 1 : 1.15)
       );
       renderer.setSize(width, height, false);
       renderer.setClearColor(0x000000, 0);
@@ -257,9 +257,18 @@ export function OutdoorExperiencesLettraTitle() {
         }
       };
 
+      let lastRenderTime = 0;
+
       const tick = (now: number) => {
         rafId = 0;
         if (cancelled || !inViewport || document.hidden) return;
+        const isRevealing = isVisible && now - revealStartedAt < 1100;
+        const isInteracting = targetHover > 0 || currentHover > 0.02;
+        if (!isRevealing && !isInteracting && now - lastRenderTime < 42) {
+          rafId = requestAnimationFrame(tick);
+          return;
+        }
+        lastRenderTime = now;
         const dt = Math.min((now - lastTime) / 1000, 0.05);
         lastTime = now;
 

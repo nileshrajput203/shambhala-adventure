@@ -126,7 +126,7 @@ export function HeroSection() {
                 alt={slide.alt}
                 fill
                 priority={idx === 0}
-                loading={idx === 0 ? "eager" : "lazy"}
+                loading={idx === 0 ? undefined : "lazy"}
                 decoding="async"
                 sizes="100vw"
                 className="object-cover object-center"

@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { ReactLenis, type LenisRef } from "lenis/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -49,17 +48,32 @@ export function useIsMobileOrCoarse(): boolean {
 }
 
 export function SmoothScrolling({ children }: { children: React.ReactNode }) {
-  const lenisRef = useRef<LenisRef>(null);
   const reducedMotion = usePrefersReducedMotion();
-  const isMobileOrCoarse = useIsMobileOrCoarse();
   const pathname = usePathname();
+  const isPopStateRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onPopState = () => {
+      isPopStateRef.current = true;
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (window.location.hash) return;
 
+    if (isPopStateRef.current) {
+      isPopStateRef.current = false;
+      const rafId = window.requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
+
     const scrollTop = () => {
-      lenisRef.current?.lenis?.scrollTo(0, { immediate: true, force: true });
       window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
     };
 
@@ -73,14 +87,7 @@ export function SmoothScrolling({ children }: { children: React.ReactNode }) {
   }, [pathname, reducedMotion]);
 
   useEffect(() => {
-    if (reducedMotion || isMobileOrCoarse) return;
-
-    const update = (time: number) => {
-      lenisRef.current?.lenis?.raf(time * 1000);
-    };
-
-    gsap.ticker.add(update);
-    gsap.ticker.lagSmoothing(500, 33);
+    if (reducedMotion) return;
 
     let refreshTimer = 0;
     const scheduleRefresh = () => {
@@ -108,28 +115,10 @@ export function SmoothScrolling({ children }: { children: React.ReactNode }) {
       cancelled = true;
       window.clearTimeout(refreshTimer);
       ro.disconnect();
-      gsap.ticker.remove(update);
     };
-  }, [reducedMotion, isMobileOrCoarse]);
+  }, [reducedMotion]);
 
-  if (reducedMotion || isMobileOrCoarse) {
-    return <>{children}</>;
-  }
-
-  return (
-    <ReactLenis
-      root
-      ref={lenisRef}
-      autoRaf={false}
-      options={{
-        lerp: 0.16,
-        duration: 0.85,
-        syncTouch: false,
-      }}
-    >
-      {children}
-    </ReactLenis>
-  );
+  return <>{children}</>;
 }
 
 interface SplitTextRevealProps {

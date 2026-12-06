@@ -1569,7 +1569,7 @@ export function SniperScope({
       const r = root.getBoundingClientRect();
       vw = r.width;
       vh = r.height;
-      dpr = Math.min(1.5, devicePixelRatio || 1);
+      dpr = Math.min(1, devicePixelRatio || 1);
       cv.width = Math.round(vw * dpr);
       cv.height = Math.round(vh * dpr);
       R0 = Math.min(vw, vh) * 0.46;
