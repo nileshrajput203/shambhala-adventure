@@ -74,6 +74,12 @@ body {
   background-size: 24px 24px;
 }
 
+/* Viewport-budgeted offscreen layout/paint culling */
+.sh-stream-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 75svh;
+}
+
 /* Tactile fine film/canvas noise overlay (lightweight CSS, no heavy SVG feTurbulence) */
 .sh-noise {
   background-image:

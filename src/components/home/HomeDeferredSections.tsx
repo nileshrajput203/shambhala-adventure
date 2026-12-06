@@ -34,100 +34,97 @@ const LocationAeoCtaSection = dynamic(() =>
 );
 
 /**
- * Defers heavy below-the-fold sections until either the user scrolls near them
- * (within 1200px) or the browser is idle after initial paint, preventing
- * main-thread contention with the Preloader and Hero on initial load/reload.
+ * Viewport-Streamed Section (PS6 / GTA-style chunk streaming):
+ * - Phase 1 (Dormant): Renders a lightweight sized placeholder until the user
+ *   scrolls within `enterMargin` (1000px), keeping initial boot & Hero 100% free.
+ * - Phase 2 (Active): Streams in the section chunk & mounts its GPU/Canvas/Video.
+ * - Phase 3 (Culled, when `unloadOffscreen` is true): Releases heavy GPU/Canvas/Video
+ *   sections when scrolled far away (`leaveMargin`: 2200px), locking measured height
+ *   so there is zero layout shift while shifting 100% of device power to the active zone.
  */
-function LazySection({
+function StreamedSection({
   children,
   minHeightClass = "min-h-[60svh]",
-  idleDelayMs = 1200,
+  unloadOffscreen = false,
 }: {
   children: React.ReactNode;
   minHeightClass?: string;
-  idleDelayMs?: number;
+  unloadOffscreen?: boolean;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const [mounted, setMounted] = useState(false);
+  const [active, setActive] = useState(false);
+  const [lockedHeight, setLockedHeight] = useState<number | null>(null);
 
   useEffect(() => {
-    if (mounted) return;
     const el = hostRef.current;
     if (!el) return;
 
-    let done = false;
-    const mountNow = () => {
-      if (done) return;
-      done = true;
-      setMounted(true);
-    };
-
-    try {
-      if (window.localStorage.getItem("sh_visited_v1") === "1") {
-        mountNow();
-        return;
-      }
-    } catch {
-      // Ignore storage access errors
-    }
-
-    const io = new IntersectionObserver(
+    const enterIo = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          io.disconnect();
-          mountNow();
+          setActive(true);
         }
       },
-      { rootMargin: "1200px 0px" }
+      { rootMargin: "1000px 0px" }
     );
-    io.observe(el);
+    enterIo.observe(el);
 
-    const timer = window.setTimeout(() => {
-      if ("requestIdleCallback" in window) {
-        (window as Window & { requestIdleCallback: (cb: () => void) => number }).requestIdleCallback(
-          mountNow
-        );
-      } else {
-        mountNow();
-      }
-    }, idleDelayMs);
+    let leaveIo: IntersectionObserver | null = null;
+    if (unloadOffscreen) {
+      leaveIo = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) {
+            const h = el.getBoundingClientRect().height;
+            if (h > 100) setLockedHeight(Math.round(h));
+            setActive(false);
+          }
+        },
+        { rootMargin: "2200px 0px" }
+      );
+      leaveIo.observe(el);
+    }
 
     return () => {
-      done = true;
-      io.disconnect();
-      window.clearTimeout(timer);
+      enterIo.disconnect();
+      leaveIo?.disconnect();
     };
-  }, [mounted, idleDelayMs]);
+  }, [unloadOffscreen]);
 
-  if (mounted) return <>{children}</>;
-
-  return <div ref={hostRef} className={minHeightClass} aria-hidden="true" />;
+  return (
+    <div
+      ref={hostRef}
+      className={`sh-stream-section ${active ? "" : minHeightClass}`}
+      style={!active && lockedHeight ? { minHeight: `${lockedHeight}px` } : undefined}
+    >
+      {active ? children : null}
+    </div>
+  );
 }
 
 /**
  * Client-side dynamic wrapper so Next.js 16 Partial Prefetching validates cleanly
- * and below-the-fold WebGL/GSAP/Canvas chunks code-split without delaying Hero/Preloader.
+ * and below-the-fold WebGL/GSAP/Canvas chunks stream in only near the active viewport.
  */
 export function HomeDeferredSections() {
   return (
     <>
       <MapTrailSection />
       <NightToDaySection />
-      <LazySection minHeightClass="min-h-[80svh]" idleDelayMs={1100}>
+      <StreamedSection minHeightClass="min-h-[80svh]" unloadOffscreen>
         <ExperienceShowcaseSection />
-      </LazySection>
-      <LazySection minHeightClass="min-h-[90svh]" idleDelayMs={1400}>
+      </StreamedSection>
+      <StreamedSection minHeightClass="min-h-[90svh]" unloadOffscreen>
         <SniperScope />
-      </LazySection>
-      <LazySection minHeightClass="min-h-[70svh]" idleDelayMs={1600}>
+      </StreamedSection>
+      <StreamedSection minHeightClass="min-h-[70svh]" unloadOffscreen>
         <AdventureReelsSection />
-      </LazySection>
-      <LazySection minHeightClass="min-h-[60svh]" idleDelayMs={1800}>
+      </StreamedSection>
+      <StreamedSection minHeightClass="min-h-[60svh]">
         <FaqShowcaseSection />
-      </LazySection>
-      <LazySection minHeightClass="min-h-[50svh]" idleDelayMs={2000}>
+      </StreamedSection>
+      <StreamedSection minHeightClass="min-h-[50svh]">
         <LocationAeoCtaSection />
-      </LazySection>
+      </StreamedSection>
     </>
   );
 }
