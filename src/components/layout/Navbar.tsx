@@ -207,6 +207,7 @@ export function Navbar() {
           {/* Centered Brand Logo */}
           <Link
             href="/"
+            onClick={() => setMobilePath(null)}
             aria-label="Shambhala Adventures Home"
             className="relative z-50 flex shrink-0 items-center justify-center justify-self-center"
           >

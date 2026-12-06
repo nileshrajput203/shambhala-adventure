@@ -18,12 +18,12 @@ export function PageHero({ title, breadcrumbs }: PageHeroProps) {
   return (
     <>
       <StructuredData data={buildBreadcrumbSchema(breadcrumbs)} />
-      <div className="bg-charcoal pt-[60px] text-ivory sm:pt-[64px] xl:pt-[72px] border-b border-sand/15">
+      <div className="bg-charcoal pt-[72px] text-ivory sm:pt-[76px] xl:pt-[84px] border-b border-sand/15">
         <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-2.5 px-5 py-3 sm:flex-row sm:items-center sm:gap-3 sm:px-8 sm:py-3.5 lg:px-10">
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 border border-sand/25 bg-charcoal-card px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-ivory transition-colors hover:border-orange hover:text-orange"
+              className="inline-flex min-h-[36px] items-center gap-1.5 border border-sand/25 bg-charcoal-card px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-ivory transition-colors hover:border-orange hover:text-orange"
             >
               <ArrowLeft className="h-3 w-3 text-orange" />
               Back to Home
