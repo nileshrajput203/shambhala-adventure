@@ -90,42 +90,24 @@ export function SmoothScrolling({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (reducedMotion) return;
 
-    let refreshTimer = 0;
-    let lastHeight = document.body.scrollHeight;
-
-    const scheduleRefresh = () => {
-      window.clearTimeout(refreshTimer);
-      refreshTimer = window.setTimeout(() => {
-        if (ScrollTrigger.isScrolling()) {
-          scheduleRefresh();
-          return;
-        }
-        ScrollTrigger.refresh();
-      }, 180);
-    };
-
-    scheduleRefresh();
-
-    const ro = new ResizeObserver(() => {
-      const nextHeight = document.body.scrollHeight;
-      if (Math.abs(nextHeight - lastHeight) > 60) {
-        lastHeight = nextHeight;
-        scheduleRefresh();
-      }
-    });
-    ro.observe(document.body);
-
     let cancelled = false;
+    const refreshTimer = window.setTimeout(() => {
+      if (!cancelled && !ScrollTrigger.isScrolling()) {
+        ScrollTrigger.refresh();
+      }
+    }, 150);
+
     if (document.fonts?.ready) {
       document.fonts.ready.then(() => {
-        if (!cancelled) scheduleRefresh();
+        if (!cancelled && !ScrollTrigger.isScrolling()) {
+          ScrollTrigger.refresh();
+        }
       });
     }
 
     return () => {
       cancelled = true;
       window.clearTimeout(refreshTimer);
-      ro.disconnect();
     };
   }, [reducedMotion]);
 

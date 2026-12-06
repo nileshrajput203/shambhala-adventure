@@ -34,89 +34,61 @@ const LocationAeoCtaSection = dynamic(() =>
 );
 
 /**
- * Viewport-Streamed Section (PS6 / GTA-style chunk streaming):
- * - Phase 1 (Dormant): Renders a lightweight sized placeholder until the user
- *   scrolls within `enterMargin` (1000px), keeping initial boot & Hero 100% free.
- * - Phase 2 (Active): Streams in the section chunk & mounts its GPU/Canvas/Video.
- * - Phase 3 (Culled, when `unloadOffscreen` is true): Releases heavy GPU/Canvas/Video
- *   sections when scrolled far away (`leaveMargin`: 2200px), locking measured height
- *   so there is zero layout shift while shifting 100% of device power to the active zone.
+ * Defers heavy below-the-fold sections until the user scrolls within 1200px,
+ * keeping initial boot & Preloader lightweight. Once mounted, sections stay
+ * mounted (their internal IntersectionObservers pause rAF/canvas/video offscreen)
+ * so ScrollTrigger pin positions never shift or jump on reverse scroll.
  */
 function StreamedSection({
   children,
   minHeightClass = "min-h-[60svh]",
-  unloadOffscreen = false,
 }: {
   children: React.ReactNode;
   minHeightClass?: string;
-  unloadOffscreen?: boolean;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
-  const [lockedHeight, setLockedHeight] = useState<number | null>(null);
 
   useEffect(() => {
+    if (active) return;
     const el = hostRef.current;
     if (!el) return;
 
-    const enterIo = new IntersectionObserver(
+    const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
+          io.disconnect();
           setActive(true);
         }
       },
-      { rootMargin: "1000px 0px" }
+      { rootMargin: "1200px 0px" }
     );
-    enterIo.observe(el);
-
-    let leaveIo: IntersectionObserver | null = null;
-    if (unloadOffscreen) {
-      leaveIo = new IntersectionObserver(
-        ([entry]) => {
-          if (!entry.isIntersecting) {
-            const h = el.getBoundingClientRect().height;
-            if (h > 100) setLockedHeight(Math.round(h));
-            setActive(false);
-          }
-        },
-        { rootMargin: "2200px 0px" }
-      );
-      leaveIo.observe(el);
-    }
+    io.observe(el);
 
     return () => {
-      enterIo.disconnect();
-      leaveIo?.disconnect();
+      io.disconnect();
     };
-  }, [unloadOffscreen]);
+  }, [active]);
 
-  return (
-    <div
-      ref={hostRef}
-      className={`sh-stream-section ${active ? "" : minHeightClass}`}
-      style={!active && lockedHeight ? { minHeight: `${lockedHeight}px` } : undefined}
-    >
-      {active ? children : null}
-    </div>
-  );
+  if (active) return <>{children}</>;
+
+  return <div ref={hostRef} className={minHeightClass} aria-hidden="true" />;
 }
 
 /**
  * Client-side dynamic wrapper so Next.js 16 Partial Prefetching validates cleanly
- * and below-the-fold WebGL/GSAP/Canvas chunks stream in only near the active viewport.
+ * and below-the-fold WebGL/GSAP/Canvas chunks code-split without delaying Hero/Preloader.
  */
 export function HomeDeferredSections() {
   return (
     <>
       <MapTrailSection />
       <NightToDaySection />
-      <StreamedSection minHeightClass="min-h-[80svh]" unloadOffscreen>
-        <ExperienceShowcaseSection />
-      </StreamedSection>
-      <StreamedSection minHeightClass="min-h-[90svh]" unloadOffscreen>
+      <ExperienceShowcaseSection />
+      <StreamedSection minHeightClass="min-h-[90svh]">
         <SniperScope />
       </StreamedSection>
-      <StreamedSection minHeightClass="min-h-[70svh]" unloadOffscreen>
+      <StreamedSection minHeightClass="min-h-[70svh]">
         <AdventureReelsSection />
       </StreamedSection>
       <StreamedSection minHeightClass="min-h-[60svh]">

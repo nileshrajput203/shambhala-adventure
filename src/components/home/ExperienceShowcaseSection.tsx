@@ -253,28 +253,20 @@ export function ExperienceShowcaseSection() {
       gsap.fromTo(
         cards,
         {
-          y: 60,
+          y: 28,
           opacity: 0,
-          scale: 0.88,
-          rotateX: 16,
-          rotateZ: (i: number) => (i - 2) * 3.2,
-          clipPath: "inset(100% 0% 0% 0%)",
         },
         {
           y: 0,
           opacity: 1,
-          scale: 1,
-          rotateX: 0,
-          rotateZ: 0,
-          clipPath: "inset(0% 0% 0% 0%)",
-          stagger: 0.12,
-          ease: "power2.out",
+          duration: 0.55,
+          stagger: 0.07,
+          ease: "power3.out",
+          clearProps: "transform",
           scrollTrigger: {
             trigger: grid,
-            start: "top 98%",
-            end: "top 55%",
-            scrub: 0.55,
-            invalidateOnRefresh: true,
+            start: "top 90%",
+            once: true,
           },
         }
       );
@@ -461,11 +453,11 @@ export function ExperienceShowcaseSection() {
                   fill
                   decoding="async"
                   sizes="(max-width: 640px) 84vw, 72vw"
-                  className="object-cover blur-[5px] scale-105 md:blur-md"
+                  className="object-cover"
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-charcoal/55 bg-gradient-to-t from-charcoal/90 via-charcoal/40 to-charcoal/35 md:bg-charcoal/45 md:backdrop-blur-sm"
+                  className="absolute inset-0 bg-charcoal/70 bg-gradient-to-t from-charcoal/95 via-charcoal/60 to-charcoal/45"
                 />
 
                 {/* Centered Editorial Staging Typography (No Box Background) */}
