@@ -63,6 +63,7 @@ export function SmoothScrolling({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    document.body.style.overflow = "";
     if (window.location.hash) return;
 
     if (isPopStateRef.current) {
@@ -90,17 +91,27 @@ export function SmoothScrolling({ children }: { children: React.ReactNode }) {
     if (reducedMotion) return;
 
     let refreshTimer = 0;
+    let lastHeight = document.body.scrollHeight;
+
     const scheduleRefresh = () => {
       window.clearTimeout(refreshTimer);
       refreshTimer = window.setTimeout(() => {
+        if (ScrollTrigger.isScrolling()) {
+          scheduleRefresh();
+          return;
+        }
         ScrollTrigger.refresh();
-      }, 140);
+      }, 180);
     };
 
     scheduleRefresh();
 
     const ro = new ResizeObserver(() => {
-      scheduleRefresh();
+      const nextHeight = document.body.scrollHeight;
+      if (Math.abs(nextHeight - lastHeight) > 60) {
+        lastHeight = nextHeight;
+        scheduleRefresh();
+      }
     });
     ro.observe(document.body);
 

@@ -246,7 +246,7 @@ export function MapTrailSection() {
             end: isDesktop ? "+=5200" : "+=3400",
             pin: true,
             scrub: 1.2,
-            anticipatePin: 1,
+            anticipatePin: isDesktop ? 1 : 0,
             refreshPriority: 2,
             invalidateOnRefresh: true,
             onRefreshInit: () => {

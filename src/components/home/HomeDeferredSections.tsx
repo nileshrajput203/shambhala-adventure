@@ -62,6 +62,15 @@ function LazySection({
       setMounted(true);
     };
 
+    try {
+      if (window.localStorage.getItem("sh_visited_v1") === "1") {
+        mountNow();
+        return;
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
