@@ -8,6 +8,7 @@ import { useGSAP } from "@gsap/react";
 import { ArrowUpRight, MapPin, Navigation } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { useIsMobileOrCoarse, usePrefersReducedMotion } from "@/components/motion/GsapEngine";
+import { useIsLowPowerDevice } from "@/lib/deviceTier";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -311,6 +312,8 @@ export function NightToDaySection() {
   const botGradRefs = useRef<(SVGLinearGradientElement | null)[]>([]);
 
   const reducedMotion = usePrefersReducedMotion();
+  const lowPower = useIsLowPowerDevice();
+  const simplifyMotion = reducedMotion || lowPower;
   const isMobileOrCoarse = useIsMobileOrCoarse();
 
   const tearStateRef = useRef({
@@ -376,7 +379,7 @@ export function NightToDaySection() {
           const mx = ((XS[f.at] + XS[b]) / 2) * W;
           const my = ((ys[f.at] + ys[b]) / 2) * H;
           const near =
-            reducedMotion || prog < 0.15
+            simplifyMotion || prog < 0.15
               ? 0
               : clamp01(1 - Math.hypot(px - mx, py - my) / (0.2 * Math.max(W, 520)));
           lifts[k] += (near - lifts[k]) * 0.15;
@@ -406,7 +409,7 @@ export function NightToDaySection() {
     };
 
     st.raf = window.requestAnimationFrame(tick);
-  }, [reducedMotion]);
+  }, [simplifyMotion]);
 
   // Generate 160x160 monochrome paper-pulp noise tile directly onto SVG pattern
   useEffect(() => {
@@ -431,7 +434,7 @@ export function NightToDaySection() {
   useEffect(() => {
     const el = sectionRef.current;
     const st = tearStateRef.current;
-    if (!el || reducedMotion) return;
+    if (!el || simplifyMotion) return;
     const ro = new ResizeObserver(() => {
       st.W = el.clientWidth;
       st.H = el.clientHeight;
@@ -453,11 +456,11 @@ export function NightToDaySection() {
       window.cancelAnimationFrame(st.raf);
       st.raf = 0;
     };
-  }, [scheduleDraw, reducedMotion]);
+  }, [scheduleDraw, simplifyMotion]);
 
   useGSAP(
     () => {
-      if (reducedMotion || !sectionRef.current) return;
+      if (simplifyMotion || !sectionRef.current) return;
 
       const root = sectionRef.current;
       const clock = { minutes: 315 };
@@ -624,7 +627,7 @@ export function NightToDaySection() {
         });
       }
     },
-    { scope: sectionRef, dependencies: [reducedMotion, scheduleDraw] }
+    { scope: sectionRef, dependencies: [simplifyMotion, scheduleDraw] }
   );
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -649,7 +652,7 @@ export function NightToDaySection() {
     handQuickRotRef.current?.(0);
   };
 
-  if (reducedMotion) {
+  if (simplifyMotion) {
     return (
       <section
         aria-label="Shambhala Adventures Palghar Location"

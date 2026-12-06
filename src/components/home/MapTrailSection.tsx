@@ -12,6 +12,7 @@ import { useGSAP } from "@gsap/react";
 import { phase1Activities } from "@/config/activities";
 import { siteConfig } from "@/config/site";
 import { usePrefersReducedMotion } from "@/components/motion/GsapEngine";
+import { useIsLowPowerDevice } from "@/lib/deviceTier";
 
 gsap.registerPlugin(ScrollTrigger, DrawSVGPlugin, MotionPathPlugin, useGSAP);
 
@@ -125,6 +126,8 @@ export function MapTrailSection() {
   const worldRef = useRef<HTMLDivElement>(null);
   const [activeStop, setActiveStop] = useState(1);
   const reducedMotion = usePrefersReducedMotion();
+  const lowPower = useIsLowPowerDevice();
+  const simplifyMotion = reducedMotion || lowPower;
 
   const handleSkipSection = () => {
     const el = sectionRef.current;
@@ -165,7 +168,7 @@ export function MapTrailSection() {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
 
-      if (reducedMotion) {
+      if (simplifyMotion) {
         // Fit whole board overview statically when reduced motion is preferred
         const fitZoom = Math.min((vw * 0.9) / BOARD_W, (vh * 0.78) / BOARD_H);
         gsap.set(world, {
@@ -383,7 +386,7 @@ export function MapTrailSection() {
 
       return () => mm.revert();
     },
-    { scope: sectionRef, dependencies: [reducedMotion] }
+    { scope: sectionRef, dependencies: [simplifyMotion] }
   );
 
   const activeNode = BOARD_NODES[activeStop - 1] ?? BOARD_NODES[0];

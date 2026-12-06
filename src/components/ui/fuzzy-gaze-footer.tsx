@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { useIsLowPowerDevice } from "@/lib/deviceTier"
 
 /**
  * FuzzyGazeFooter
@@ -283,6 +284,7 @@ export default function FuzzyGazeFooter({
   const wordRef = useRef<HTMLSpanElement | null>(null)
   const filterRef = useRef<SVGFilterElement | null>(null)
   const [ready, setReady] = useState(false)
+  const lowPower = useIsLowPowerDevice()
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "")
   const filterId = "fgf-mist-" + uid
   const tintId = "fgf-tint-" + uid
@@ -300,7 +302,7 @@ export default function FuzzyGazeFooter({
   useEffect(() => {
     const root = rootRef.current
     const art = artRef.current
-    if (!root || !art || !ready) return
+    if (!root || !art || !ready || lowPower) return
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     const eyeEls = Array.from(art.querySelectorAll(".fgf-eye")) as HTMLElement[]
     const pupils = eyeEls.map((el) => el.querySelector(".fgf-pupil") as HTMLElement)
@@ -445,7 +447,7 @@ export default function FuzzyGazeFooter({
 
   // ---- monsoon rain across the footer sky ----
   useEffect(() => {
-    if (!rain) return
+    if (!rain || lowPower) return
     const root = rootRef.current
     const canvas = rainRef.current
     if (!root || !canvas) return
