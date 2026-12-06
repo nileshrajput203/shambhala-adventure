@@ -80,22 +80,34 @@ export function SmoothScrolling({ children }: { children: React.ReactNode }) {
     };
 
     gsap.ticker.add(update);
-    gsap.ticker.lagSmoothing(0);
+    gsap.ticker.lagSmoothing(500, 33);
 
-    const refreshId = window.setTimeout(() => {
-      ScrollTrigger.refresh();
-    }, 120);
+    let refreshTimer = 0;
+    const scheduleRefresh = () => {
+      window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        ScrollTrigger.refresh();
+      }, 140);
+    };
+
+    scheduleRefresh();
+
+    const ro = new ResizeObserver(() => {
+      scheduleRefresh();
+    });
+    ro.observe(document.body);
 
     let cancelled = false;
     if (document.fonts?.ready) {
       document.fonts.ready.then(() => {
-        if (!cancelled) ScrollTrigger.refresh();
+        if (!cancelled) scheduleRefresh();
       });
     }
 
     return () => {
       cancelled = true;
-      window.clearTimeout(refreshId);
+      window.clearTimeout(refreshTimer);
+      ro.disconnect();
       gsap.ticker.remove(update);
     };
   }, [reducedMotion, isMobileOrCoarse]);
@@ -110,8 +122,8 @@ export function SmoothScrolling({ children }: { children: React.ReactNode }) {
       ref={lenisRef}
       autoRaf={false}
       options={{
-        lerp: 0.09,
-        duration: 1.25,
+        lerp: 0.16,
+        duration: 0.85,
         syncTouch: false,
       }}
     >
@@ -360,8 +372,9 @@ export function CustomCursor() {
     const el = cursorRef.current;
     if (!el) return;
 
-    const xTo = gsap.quickTo(el, "x", { duration: 0.28, ease: "power3.out" });
-    const yTo = gsap.quickTo(el, "y", { duration: 0.28, ease: "power3.out" });
+    const xTo = gsap.quickTo(el, "x", { duration: 0.25, ease: "power3.out" });
+    const yTo = gsap.quickTo(el, "y", { duration: 0.25, ease: "power3.out" });
+    let lastLabel: string | null = null;
 
     const onMove = (e: MouseEvent) => {
       xTo(e.clientX);
@@ -369,7 +382,10 @@ export function CustomCursor() {
 
       const target = (e.target as HTMLElement | null)?.closest("[data-cursor]");
       const cursorText = target?.getAttribute("data-cursor") ?? null;
-      setLabel(cursorText);
+      if (cursorText !== lastLabel) {
+        lastLabel = cursorText;
+        setLabel(cursorText);
+      }
     };
 
     window.addEventListener("mousemove", onMove, { passive: true });

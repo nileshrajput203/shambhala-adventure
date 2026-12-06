@@ -10,9 +10,9 @@ gsap.registerPlugin(ScrollTrigger);
 
 type Stage = "loading" | "splitting" | "done";
 
-const LOAD_DURATION_MS = 1350;
-const SPLIT_DURATION_MS = 620;
-const SAFETY_SPLIT_MS = 4500;
+const LOAD_DURATION_MS = 800;
+const SPLIT_DURATION_MS = 420;
+const SAFETY_SPLIT_MS = 2800;
 
 export function Preloader() {
   const barRef = useRef<HTMLDivElement>(null);
@@ -24,6 +24,16 @@ export function Preloader() {
 
   useEffect(() => {
     if (doneRef.current) return;
+
+    try {
+      if (window.sessionStorage.getItem("sh_preloaded") === "1") {
+        doneRef.current = true;
+        setStage("done");
+        return;
+      }
+    } catch {
+      // Ignore storage access errors
+    }
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -39,6 +49,11 @@ export function Preloader() {
       if (finished) return;
       finished = true;
       doneRef.current = true;
+      try {
+        window.sessionStorage.setItem("sh_preloaded", "1");
+      } catch {
+        // Ignore storage access errors
+      }
       document.body.style.overflow = prevOverflow;
       setStage("done");
       window.requestAnimationFrame(() => {

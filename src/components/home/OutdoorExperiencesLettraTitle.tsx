@@ -64,7 +64,7 @@ export function OutdoorExperiencesLettraTitle() {
         "(max-width: 767px), (pointer: coarse)"
       ).matches;
       renderer.setPixelRatio(
-        Math.min(window.devicePixelRatio || 1, isCoarseOrMobile ? 1.5 : 2)
+        Math.min(window.devicePixelRatio || 1, isCoarseOrMobile ? 1.25 : 1.5)
       );
       renderer.setSize(width, height, false);
       renderer.setClearColor(0x000000, 0);
