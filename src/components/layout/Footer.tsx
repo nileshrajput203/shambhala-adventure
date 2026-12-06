@@ -70,7 +70,7 @@ export function Footer() {
       wordmarkNode={
         <ShambhalaLogo
           variant="ivory"
-          className="h-8 sm:h-9 lg:h-10 xl:h-11 w-auto"
+          className="h-7 sm:h-7 lg:h-10 xl:h-11 w-auto"
         />
       }
       wordmarkHref="/"

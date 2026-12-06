@@ -613,12 +613,12 @@ export function MapTrailSection() {
       </div>
 
       {/* Bottom HUD Bar */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-5 font-mono text-[10px] uppercase tracking-[0.2em] text-sand/75 sm:px-8 lg:px-12">
-        <span className="hidden md:inline">Scroll along the trail · Tap a card to open</span>
+      <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-20 font-mono text-[10px] uppercase tracking-[0.2em] text-sand/75 sm:px-24 lg:px-24">
+        <span className="hidden lg:inline">Scroll along the trail · Tap a card to open</span>
         <button
           type="button"
           onClick={handleSkipSection}
-          className="pointer-events-auto mx-auto md:mx-0 inline-flex items-center gap-1 border border-sand/15 bg-charcoal/50 px-2.5 py-1 text-[9px] tracking-[0.18em] text-sand/45 transition-colors hover:border-sand/35 hover:text-ivory/80 cursor-pointer"
+          className="pointer-events-auto mx-auto lg:mx-0 inline-flex items-center gap-1 border border-sand/20 bg-charcoal/85 px-3 py-1.5 text-[9px] tracking-[0.18em] text-sand/80 backdrop-blur-sm transition-colors hover:border-orange/50 hover:text-ivory cursor-pointer"
         >
           Skip this section ↓
         </button>
