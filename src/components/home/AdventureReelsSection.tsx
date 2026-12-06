@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, Film, Volume2, VolumeX } from "lucide-react";
 import { reelsCollection } from "@/config/media";
 import { SplitTextReveal, usePrefersReducedMotion } from "@/components/motion/GsapEngine";
+import { useIsLowPowerDevice } from "@/lib/deviceTier";
 import { useComingSoonModal } from "@/components/ui/ComingSoonModalContext";
 import { AutoPlayVideo } from "@/components/ui/AutoPlayVideo";
 
@@ -15,6 +16,7 @@ export function AdventureReelsSection() {
   const rowRef = useRef<HTMLDivElement>(null);
   const centerCardRef = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
+  const lowPower = useIsLowPowerDevice();
   const { openComingSoon } = useComingSoonModal();
 
   // Center the popped middle reel (Inside Shambhala) on mobile/tablet on initial mount
@@ -88,7 +90,7 @@ export function AdventureReelsSection() {
                   <AutoPlayVideo
                     src={reel.videoSrc}
                     poster={reel.poster}
-                    autoPlay={!reducedMotion}
+                    autoPlay={!reducedMotion && !lowPower}
                     muted={isMuted}
                     preload="none"
                     ariaLabel={reel.title}

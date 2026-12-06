@@ -8,6 +8,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { mediaAssets } from "@/config/media";
 import { usePrefersReducedMotion } from "@/components/motion/GsapEngine";
+import { useIsLowPowerDevice } from "@/lib/deviceTier";
 import { OutdoorExperiencesLettraTitle } from "@/components/home/OutdoorExperiencesLettraTitle";
 import { useComingSoonModal } from "@/components/ui/ComingSoonModalContext";
 
@@ -76,6 +77,7 @@ export function ExperienceShowcaseSection() {
   const [activeIndex, setActiveIndex] = useState(0);
   const { openComingSoon } = useComingSoonModal();
   const reducedMotion = usePrefersReducedMotion();
+  const lowPower = useIsLowPowerDevice();
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -153,11 +155,12 @@ export function ExperienceShowcaseSection() {
             offsetRef.current += diff * Math.min(1, dt * 10);
           }
         } else {
-          const targetSpeed = reducedMotion
-            ? 0
-            : isHoveringRef.current
-              ? HOVER_PX_PER_SEC
-              : CRUISE_PX_PER_SEC;
+          const targetSpeed =
+            reducedMotion || lowPower
+              ? 0
+              : isHoveringRef.current
+                ? HOVER_PX_PER_SEC
+                : CRUISE_PX_PER_SEC;
           speedRef.current += (targetSpeed - speedRef.current) * Math.min(1, dt * 6);
           offsetRef.current += speedRef.current * dt;
         }
@@ -208,7 +211,7 @@ export function ExperienceShowcaseSection() {
       ro.disconnect();
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [reducedMotion, total]);
+  }, [reducedMotion, lowPower, total]);
 
   const jumpToIndex = (targetIdx: number) => {
     const { slideW, gap, loopW } = metricsRef.current;
@@ -456,6 +459,7 @@ export function ExperienceShowcaseSection() {
                   src={slide.src}
                   alt={slide.alt}
                   fill
+                  decoding="async"
                   sizes="(max-width: 640px) 84vw, 72vw"
                   className="object-cover blur-[5px] scale-105 md:blur-md"
                 />

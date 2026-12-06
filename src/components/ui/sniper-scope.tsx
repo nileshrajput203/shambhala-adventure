@@ -2516,6 +2516,15 @@ export function SniperScope({
     let raf = 0;
     let inView = false;
     let last = performance.now();
+    let lastDraw = 0;
+    let lastInputAt = 0;
+    const isCoarseOrMobile = matchMedia("(max-width: 767px), (pointer: coarse)").matches;
+    const markInput = () => {
+      lastInputAt = performance.now();
+    };
+    root.addEventListener("pointerdown", markInput, { passive: true });
+    root.addEventListener("pointermove", markInput, { passive: true });
+
     const wake = () => {
       if (inView && !document.hidden && !raf) {
         last = performance.now();
@@ -2525,6 +2534,12 @@ export function SniperScope({
     const frame = (now: number) => {
       raf = 0;
       if (!inView || document.hidden) return;
+      const isActiveInput = now - lastInputAt < 1500;
+      if (isCoarseOrMobile && !isActiveInput && now - lastDraw < 33) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      lastDraw = now;
       const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
       last = now;
       update(dt);
@@ -2548,6 +2563,8 @@ export function SniperScope({
     return () => {
       cancelAnimationFrame(raf);
       io.disconnect();
+      root.removeEventListener("pointerdown", markInput);
+      root.removeEventListener("pointermove", markInput);
       ro.disconnect();
       document.removeEventListener("visibilitychange", wake);
       timers.forEach(clearTimeout);
