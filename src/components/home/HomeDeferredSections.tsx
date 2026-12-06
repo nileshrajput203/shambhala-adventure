@@ -61,7 +61,7 @@ function StreamedSection({
           setActive(true);
         }
       },
-      { rootMargin: "1200px 0px" }
+      { rootMargin: "500px 0px" }
     );
     io.observe(el);
 

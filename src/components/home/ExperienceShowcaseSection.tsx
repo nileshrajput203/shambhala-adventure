@@ -7,7 +7,10 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { mediaAssets } from "@/config/media";
-import { usePrefersReducedMotion } from "@/components/motion/GsapEngine";
+import {
+  useIsMobileOrCoarse,
+  usePrefersReducedMotion,
+} from "@/components/motion/GsapEngine";
 import { useIsLowPowerDevice } from "@/lib/deviceTier";
 import { OutdoorExperiencesLettraTitle } from "@/components/home/OutdoorExperiencesLettraTitle";
 import { useComingSoonModal } from "@/components/ui/ComingSoonModalContext";
@@ -77,7 +80,9 @@ export function ExperienceShowcaseSection() {
   const [activeIndex, setActiveIndex] = useState(0);
   const { openComingSoon } = useComingSoonModal();
   const reducedMotion = usePrefersReducedMotion();
+  const isMobileOrCoarse = useIsMobileOrCoarse();
   const lowPower = useIsLowPowerDevice();
+  const useNativeCarousel = isMobileOrCoarse || lowPower;
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -98,6 +103,7 @@ export function ExperienceShowcaseSection() {
   const activeSlide = experienceSlides[activeIndex];
 
   useEffect(() => {
+    if (useNativeCarousel) return;
     const viewport = viewportRef.current;
     const track = trackRef.current;
     const sampleSlide = firstSlideRef.current;
@@ -211,9 +217,20 @@ export function ExperienceShowcaseSection() {
       ro.disconnect();
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [reducedMotion, lowPower, total]);
+  }, [reducedMotion, lowPower, useNativeCarousel, total]);
 
   const jumpToIndex = (targetIdx: number) => {
+    if (useNativeCarousel) {
+      setActiveIndex(targetIdx);
+      const track = trackRef.current;
+      const targetEl = track?.children[targetIdx] as HTMLElement | undefined;
+      targetEl?.scrollIntoView({
+        behavior: reducedMotion ? "auto" : "smooth",
+        inline: "center",
+        block: "nearest",
+      });
+      return;
+    }
     const { slideW, gap, loopW } = metricsRef.current;
     const step = slideW + gap;
     if (loopW <= 0 || step <= 0) {
@@ -419,7 +436,7 @@ export function ExperienceShowcaseSection() {
         </div>
       </div>
 
-      {/* Continuous Seamless Peek Carousel (Slows Smoothly on Hover) */}
+      {/* Continuous Seamless Peek Carousel on Desktop / Lightweight 5-Slide Snap Carousel on Mobile */}
       <div
         ref={viewportRef}
         onMouseEnter={() => {
@@ -428,13 +445,19 @@ export function ExperienceShowcaseSection() {
         onMouseLeave={() => {
           isHoveringRef.current = false;
         }}
-        className="relative mt-12 w-full overflow-hidden py-2 sm:mt-14 [--slide-w:84vw] [--gap:12px] sm:[--slide-w:74vw] sm:[--gap:18px] lg:[--slide-w:min(68vw,1040px)] lg:[--gap:24px]"
+        className={`relative mt-12 w-full py-2 sm:mt-14 [--slide-w:84vw] [--gap:12px] sm:[--slide-w:74vw] sm:[--gap:18px] lg:[--slide-w:min(68vw,1040px)] lg:[--gap:24px] ${
+          useNativeCarousel
+            ? "overflow-x-auto snap-x snap-mandatory px-5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            : "overflow-hidden"
+        }`}
       >
         <div
           ref={trackRef}
-          className="flex items-center gap-[var(--gap)] will-change-transform"
+          className={`flex items-center gap-[var(--gap)] ${
+            useNativeCarousel ? "" : "will-change-transform"
+          }`}
         >
-          {TRIPLE_SLIDES.map((slide, i) => {
+          {(useNativeCarousel ? experienceSlides : TRIPLE_SLIDES).map((slide, i) => {
             const logicalIdx = i % total;
             const isCurrent = logicalIdx === activeIndex;
             return (
@@ -442,6 +465,8 @@ export function ExperienceShowcaseSection() {
                 key={`${slide.id}-${i}`}
                 ref={i === 0 ? firstSlideRef : undefined}
                 className={`relative aspect-[4/3] max-h-[min(540px,72svh)] w-[var(--slide-w)] shrink-0 overflow-hidden rounded-2xl bg-charcoal transition-[opacity,box-shadow] duration-500 sm:aspect-[16/9] ${
+                  useNativeCarousel ? "snap-center " : ""
+                }${
                   isCurrent
                     ? "opacity-100 shadow-2xl"
                     : "opacity-80"
