@@ -2061,8 +2061,23 @@ export function SniperScope({
         drag &&
         Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 10 &&
         performance.now() - drag.at < 350
-      )
+      ) {
+        if (e.pointerType !== "mouse" && !mobileAimLockedRef.current) {
+          const r = root.getBoundingClientRect();
+          const s = scale();
+          if (r.width > 0 && r.height > 0 && s > 0) {
+            const tapX = e.clientX - r.left;
+            const tapY = e.clientY - r.top;
+            tgt.x = clamp(aim.x + (tapX - r.width / 2) / s, 0, W);
+            tgt.y = clamp(aim.y + (tapY - r.height / 2) / s, 0, H);
+            aim.x = tgt.x;
+            aim.y = tgt.y;
+            aimX = tgt.x;
+            aimY = tgt.y;
+          }
+        }
         fire();
+      }
       drag = null;
     };
     const onWheel = (e: WheelEvent) => {
