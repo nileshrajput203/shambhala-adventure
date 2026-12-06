@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { getWhatsAppUrl, siteConfig } from "@/config/site";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import { BackToTopButton } from "@/components/ui/BackToTopButton";
 
 export function FloatingSocialActions() {
   const whatsAppUrl = getWhatsAppUrl(
@@ -33,6 +34,9 @@ export function FloatingSocialActions() {
           <InstagramIcon className="h-6 w-6" />
         </Link>
       )}
+
+      {/* Go to Top Button (above WhatsApp) */}
+      <BackToTopButton />
 
       {/* Floating WhatsApp (Bottom-Right) */}
       {whatsAppUrl && (
