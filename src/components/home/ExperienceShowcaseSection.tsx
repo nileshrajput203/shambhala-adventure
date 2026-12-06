@@ -261,9 +261,9 @@ export function ExperienceShowcaseSection() {
   const goPrev = () => jumpToIndex((activeIndex - 1 + total) % total);
   const goNext = () => jumpToIndex((activeIndex + 1) % total);
 
-  // GSAP scroll-scrubbed staggered 3D card reveal as soon as you scroll into view
+  // GSAP subtle entrance on desktop; on mobile keep cards immediately visible (opacity: 1)
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || useNativeCarousel) return;
     const grid = cardsGridRef.current;
     const cards = cardRefs.current.filter((el): el is HTMLButtonElement => el !== null);
     if (!grid || cards.length === 0) return;
@@ -294,7 +294,7 @@ export function ExperienceShowcaseSection() {
     }, grid);
 
     return () => ctx.revert();
-  }, [reducedMotion]);
+  }, [reducedMotion, useNativeCarousel]);
 
   // GSAP subtle spring lift on the active card + auto-center mobile card strip in sync
   useEffect(() => {

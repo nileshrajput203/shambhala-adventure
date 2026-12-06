@@ -54,19 +54,30 @@ function StreamedSection({
     const el = hostRef.current;
     if (!el) return;
 
+    let done = false;
+    const mountNow = () => {
+      if (done) return;
+      done = true;
+      setActive(true);
+    };
+
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           io.disconnect();
-          setActive(true);
+          mountNow();
         }
       },
-      { rootMargin: "500px 0px" }
+      { rootMargin: "1600px 0px" }
     );
     io.observe(el);
 
+    const timer = window.setTimeout(mountNow, 900);
+
     return () => {
+      done = true;
       io.disconnect();
+      window.clearTimeout(timer);
     };
   }, [active]);
 
