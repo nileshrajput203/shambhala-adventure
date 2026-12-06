@@ -489,12 +489,12 @@ export default function FuzzyGazeFooter({
       width = nextW
       height = nextH
       const isCoarseOrMobile = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches
-      dpr = Math.min(isCoarseOrMobile ? 1.25 : 1.5, window.devicePixelRatio || 1)
+      dpr = Math.min(isCoarseOrMobile ? 1 : 1.5, window.devicePixelRatio || 1)
       canvas.width = Math.round(width * dpr)
       canvas.height = Math.round(height * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       const count = isCoarseOrMobile
-        ? Math.min(48, Math.max(28, Math.floor(width / 12)))
+        ? Math.min(28, Math.max(18, Math.floor(width / 16)))
         : Math.min(110, Math.max(55, Math.floor(width / 11)))
       drops = Array.from({ length: count }, () => makeDrop(true))
     }

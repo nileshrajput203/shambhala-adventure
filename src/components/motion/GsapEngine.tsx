@@ -223,10 +223,32 @@ export function ImageMaskReveal({
 }: ImageMaskRevealProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
+  const isMobileOrCoarse = useIsMobileOrCoarse();
 
   useGSAP(
     () => {
       if (reducedMotion || !wrapperRef.current) return;
+
+      if (isMobileOrCoarse) {
+        gsap.fromTo(
+          wrapperRef.current,
+          { opacity: 0.25, y: 18 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.7,
+            delay,
+            ease: "power3.out",
+            clearProps: "transform",
+            scrollTrigger: {
+              trigger: wrapperRef.current,
+              start: "top 90%",
+              once: true,
+            },
+          }
+        );
+        return;
+      }
 
       gsap.fromTo(
         wrapperRef.current,
@@ -246,7 +268,7 @@ export function ImageMaskReveal({
         }
       );
     },
-    { scope: wrapperRef, dependencies: [reducedMotion] }
+    { scope: wrapperRef, dependencies: [reducedMotion, isMobileOrCoarse] }
   );
 
   return (

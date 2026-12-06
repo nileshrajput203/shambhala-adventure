@@ -475,7 +475,7 @@ export function NightToDaySection() {
           onUpdate: (self) => {
             // Tear opens straight from the middle the moment the rising sun hits center (0.44 -> 0.84)
             const nextProg = clamp01((self.progress - 0.44) / 0.4);
-            const tearThreshold = window.innerWidth < 768 ? 0.008 : 0.0005;
+            const tearThreshold = window.innerWidth < 768 ? 0.016 : 0.0005;
             if (Math.abs(nextProg - tearStateRef.current.prog) > tearThreshold) {
               tearStateRef.current.prog = nextProg;
               scheduleDraw();

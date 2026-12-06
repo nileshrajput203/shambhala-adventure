@@ -2,17 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { TextEffect } from "lettra/three";
-import { SplitTextReveal, usePrefersReducedMotion } from "@/components/motion/GsapEngine";
+import {
+  SplitTextReveal,
+  useIsMobileOrCoarse,
+  usePrefersReducedMotion,
+} from "@/components/motion/GsapEngine";
 
 export function OutdoorExperiencesLettraTitle() {
   const prefersReducedMotion = usePrefersReducedMotion();
+  const isMobileOrCoarse = useIsMobileOrCoarse();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
   const [fallback, setFallback] = useState(false);
 
   useEffect(() => {
-    if (prefersReducedMotion) return;
+    if (prefersReducedMotion || isMobileOrCoarse) return;
     const container = containerRef.current;
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
@@ -333,9 +338,9 @@ export function OutdoorExperiencesLettraTitle() {
       cancelled = true;
       if (cleanupFn) cleanupFn();
     };
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, isMobileOrCoarse]);
 
-  if (prefersReducedMotion || fallback) {
+  if (prefersReducedMotion || isMobileOrCoarse || fallback) {
     return (
       <SplitTextReveal
         text="Outdoor Experiences"
