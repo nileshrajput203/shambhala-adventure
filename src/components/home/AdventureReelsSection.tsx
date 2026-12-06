@@ -101,7 +101,7 @@ export function AdventureReelsSection() {
                     type="button"
                     onClick={() => setUnmutedId(isMuted ? reel.id : null)}
                     aria-label={isMuted ? "Unmute video" : "Mute video"}
-                    className="absolute right-3 bottom-3 flex h-8 w-8 items-center justify-center rounded-full bg-charcoal/70 text-ivory backdrop-blur-sm transition-colors hover:bg-orange hover:text-charcoal cursor-pointer"
+                    className="absolute right-3 bottom-3 flex h-11 w-11 items-center justify-center rounded-full bg-charcoal/75 text-ivory backdrop-blur-sm transition-colors hover:bg-orange hover:text-charcoal cursor-pointer"
                   >
                     {isMuted ? (
                       <VolumeX className="h-3.5 w-3.5" />

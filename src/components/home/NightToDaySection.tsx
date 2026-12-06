@@ -469,7 +469,7 @@ export function NightToDaySection() {
         scrollTrigger: {
           trigger: root,
           start: "top top",
-          end: "+=2100",
+          end: () => (window.innerWidth < 768 ? "+=1250" : "+=2100"),
           pin: true,
           scrub: 1,
           anticipatePin: 1,

@@ -6,7 +6,10 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { usePrefersReducedMotion } from "@/components/motion/GsapEngine";
+import {
+  useIsMobileOrCoarse,
+  usePrefersReducedMotion,
+} from "@/components/motion/GsapEngine";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -43,7 +46,9 @@ const AUTOPLAY_INTERVAL_MS = 4500;
 export function HeroSection() {
   const heroRef = useRef<HTMLElement>(null);
   const mediaWrapRef = useRef<HTMLDivElement>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const reducedMotion = usePrefersReducedMotion();
+  const isMobileOrCoarse = useIsMobileOrCoarse();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
@@ -99,6 +104,22 @@ export function HeroSection() {
       aria-roledescription="carousel"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        if (t) touchStartRef.current = { x: t.clientX, y: t.clientY };
+      }}
+      onTouchEnd={(e) => {
+        const start = touchStartRef.current;
+        touchStartRef.current = null;
+        const t = e.changedTouches[0];
+        if (!start || !t) return;
+        const dx = t.clientX - start.x;
+        const dy = t.clientY - start.y;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          if (dx < 0) goToNext();
+          else goToPrev();
+        }
+      }}
       className="relative h-[100svh] min-h-[min(560px,100svh)] overflow-hidden bg-charcoal"
     >
       {/* Screen-reader / SEO H1 with zero visible overlay text */}
@@ -113,6 +134,11 @@ export function HeroSection() {
       >
         {HERO_SLIDES.map((slide, idx) => {
           const isActive = idx === activeIndex;
+          const nextIdx = (activeIndex + 1) % HERO_SLIDES.length;
+          const prevIdx = (activeIndex - 1 + HERO_SLIDES.length) % HERO_SLIDES.length;
+          if (isMobileOrCoarse && !isActive && idx !== nextIdx && idx !== prevIdx) {
+            return null;
+          }
           return (
             <div
               key={slide.src}
@@ -148,12 +174,12 @@ export function HeroSection() {
         className="pointer-events-none absolute inset-0 z-[2] sh-noise"
       />
 
-      {/* Carousel Prev / Next Controls */}
+      {/* Carousel Prev / Next Controls (44px+ touch targets) */}
       <button
         type="button"
         onClick={goToPrev}
         aria-label="Previous hero image"
-        className="absolute left-4 top-1/2 z-10 -translate-y-1/2 rounded-full border border-ivory/25 bg-charcoal/45 p-2.5 text-ivory backdrop-blur-sm transition hover:border-orange hover:bg-charcoal/75 sm:left-6"
+        className="absolute left-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-ivory/25 bg-charcoal/50 text-ivory backdrop-blur-sm transition hover:border-orange hover:bg-charcoal/80 sm:left-6 cursor-pointer"
       >
         <ChevronLeft className="h-5 w-5" />
       </button>
@@ -162,7 +188,7 @@ export function HeroSection() {
         type="button"
         onClick={goToNext}
         aria-label="Next hero image"
-        className="absolute right-4 top-1/2 z-10 -translate-y-1/2 rounded-full border border-ivory/25 bg-charcoal/45 p-2.5 text-ivory backdrop-blur-sm transition hover:border-orange hover:bg-charcoal/75 sm:right-6"
+        className="absolute right-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-ivory/25 bg-charcoal/50 text-ivory backdrop-blur-sm transition hover:border-orange hover:bg-charcoal/80 sm:right-6 cursor-pointer"
       >
         <ChevronRight className="h-5 w-5" />
       </button>

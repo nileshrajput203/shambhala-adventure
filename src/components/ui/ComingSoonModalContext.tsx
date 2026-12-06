@@ -305,7 +305,7 @@ export function ComingSoonModalProvider({ children }: { children: React.ReactNod
                   type="button"
                   onClick={closeModal}
                   aria-label="Close popup"
-                  className="flex h-9 w-9 items-center justify-center border border-sand/25 text-sand transition-colors hover:border-orange hover:text-orange cursor-pointer"
+                  className="flex h-11 w-11 items-center justify-center border border-sand/25 text-sand transition-colors hover:border-orange hover:text-orange cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>

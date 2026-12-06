@@ -246,7 +246,7 @@ export function MapTrailSection() {
           scrollTrigger: {
             trigger: sectionRef.current,
             start: "top top",
-            end: isDesktop ? "+=5200" : "+=3400",
+            end: isDesktop ? "+=5200" : "+=2000",
             pin: true,
             scrub: 1.2,
             anticipatePin: isDesktop ? 1 : 0,
@@ -621,7 +621,7 @@ export function MapTrailSection() {
         <button
           type="button"
           onClick={handleSkipSection}
-          className="pointer-events-auto mx-auto lg:mx-0 inline-flex items-center gap-1 border border-sand/20 bg-charcoal/85 px-3 py-1.5 text-[9px] tracking-[0.18em] text-sand/80 backdrop-blur-sm transition-colors hover:border-orange/50 hover:text-ivory cursor-pointer"
+          className="pointer-events-auto mx-auto lg:mx-0 inline-flex min-h-[38px] items-center gap-1 border border-sand/20 bg-charcoal/85 px-3.5 py-1.5 text-[9px] tracking-[0.18em] text-sand/80 backdrop-blur-sm transition-colors hover:border-orange/50 hover:text-ivory cursor-pointer"
         >
           Skip this section ↓
         </button>

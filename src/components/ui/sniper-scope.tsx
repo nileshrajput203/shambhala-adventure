@@ -2633,7 +2633,7 @@ export function SniperScope({
                 type="button"
                 aria-label="Zoom out"
                 onClick={() => zoomCtrlRef.current(1 / 1.2)}
-                className="flex h-9 w-9 items-center justify-center border border-[rgb(98,255,143)]/35 bg-black/60 text-sm text-[rgb(98,255,143)] hover:border-[rgb(98,255,143)] sm:h-5 sm:w-5 sm:text-xs cursor-pointer"
+                className="flex h-11 w-11 items-center justify-center border border-[rgb(98,255,143)]/35 bg-black/60 text-sm text-[rgb(98,255,143)] hover:border-[rgb(98,255,143)] sm:h-5 sm:w-5 sm:text-xs cursor-pointer"
               >
                 -
               </button>
@@ -2641,7 +2641,7 @@ export function SniperScope({
                 type="button"
                 aria-label="Zoom in"
                 onClick={() => zoomCtrlRef.current(1.2)}
-                className="flex h-9 w-9 items-center justify-center border border-[rgb(98,255,143)]/35 bg-black/60 text-sm text-[rgb(98,255,143)] hover:border-[rgb(98,255,143)] sm:h-5 sm:w-5 sm:text-xs cursor-pointer"
+                className="flex h-11 w-11 items-center justify-center border border-[rgb(98,255,143)]/35 bg-black/60 text-sm text-[rgb(98,255,143)] hover:border-[rgb(98,255,143)] sm:h-5 sm:w-5 sm:text-xs cursor-pointer"
               >
                 +
               </button>
@@ -2746,6 +2746,9 @@ export function SniperScope({
             </button>
           ) : (
             <>
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[rgb(98,255,143)]/80">
+                Tap any bottle to shoot · or Lock Aim
+              </p>
               <p className="font-display text-lg font-extrabold uppercase tracking-tight text-ivory sm:text-xl">
                 Hit All 8 In 6s = 10% Off* <span className="text-orange">(Prank Challenge)</span>
               </p>
