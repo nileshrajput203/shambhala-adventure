@@ -103,7 +103,11 @@ export function ExperienceShowcaseSection() {
   const activeSlide = experienceSlides[activeIndex];
 
   useEffect(() => {
-    if (useNativeCarousel) return;
+    if (useNativeCarousel) {
+      if (trackRef.current) trackRef.current.style.transform = "";
+      if (viewportRef.current) viewportRef.current.scrollLeft = 0;
+      return;
+    }
     const viewport = viewportRef.current;
     const track = trackRef.current;
     const sampleSlide = firstSlideRef.current;
@@ -437,26 +441,39 @@ export function ExperienceShowcaseSection() {
       </div>
 
       {/* Continuous Seamless Peek Carousel on Desktop / Lightweight 5-Slide Snap Carousel on Mobile */}
-      <div
-        ref={viewportRef}
-        onMouseEnter={() => {
-          isHoveringRef.current = true;
-        }}
-        onMouseLeave={() => {
-          isHoveringRef.current = false;
-        }}
-        className={`relative mt-12 w-full py-2 sm:mt-14 [--slide-w:84vw] [--gap:12px] sm:[--slide-w:74vw] sm:[--gap:18px] lg:[--slide-w:min(68vw,1040px)] lg:[--gap:24px] ${
-          useNativeCarousel
-            ? "overflow-x-auto snap-x snap-mandatory px-5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            : "overflow-hidden"
-        }`}
-      >
+      <div className="relative mt-12 w-full sm:mt-14">
         <div
-          ref={trackRef}
-          className={`flex items-center gap-[var(--gap)] ${
-            useNativeCarousel ? "" : "will-change-transform"
+          ref={viewportRef}
+          onMouseEnter={() => {
+            isHoveringRef.current = true;
+          }}
+          onMouseLeave={() => {
+            isHoveringRef.current = false;
+          }}
+          onScroll={() => {
+            if (!useNativeCarousel || !viewportRef.current || !firstSlideRef.current) return;
+            const vp = viewportRef.current;
+            const slideW = firstSlideRef.current.offsetWidth + 12;
+            if (slideW > 0) {
+              const idx = Math.min(total - 1, Math.max(0, Math.round(vp.scrollLeft / slideW)));
+              if (idx !== activeIdxRef.current) {
+                activeIdxRef.current = idx;
+                setActiveIndex(idx);
+              }
+            }
+          }}
+          className={`w-full py-2 [--slide-w:84vw] [--gap:12px] sm:[--slide-w:74vw] sm:[--gap:18px] lg:[--slide-w:min(68vw,1040px)] lg:[--gap:24px] ${
+            useNativeCarousel
+              ? "overflow-x-auto snap-x snap-mandatory px-[8vw] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              : "overflow-hidden"
           }`}
         >
+          <div
+            ref={trackRef}
+            className={`flex w-max items-center gap-[var(--gap)] ${
+              useNativeCarousel ? "" : "will-change-transform"
+            }`}
+          >
           {(useNativeCarousel ? experienceSlides : TRIPLE_SLIDES).map((slide, i) => {
             const logicalIdx = i % total;
             const isCurrent = logicalIdx === activeIndex;
@@ -526,6 +543,7 @@ export function ExperienceShowcaseSection() {
               </div>
             );
           })}
+          </div>
         </div>
 
         {/* Left / Right Carousel Controls */}
