@@ -51,7 +51,7 @@ export const mediaAssets: Record<string, MediaAsset> = {
   },
   cricketPractice: {
     id: "cricket-practice",
-    src: "/images/cricket-poster.png",
+    src: "/images/cricket-poster.jpg",
     alt: "Batter practicing inside an outdoor cricket net with an automated bowling machine",
     caption: "Outdoor cricket practice net and bowling machine",
     category: "cricket",
@@ -60,7 +60,7 @@ export const mediaAssets: Record<string, MediaAsset> = {
   },
   cafeGarden: {
     id: "cafe-garden",
-    src: "/images/cafe-garden-poster.png",
+    src: "/images/cafe-garden-poster.jpg",
     alt: "Open-air café seating on a green lawn shaded by trees",
     caption: "Café and outdoor garden seating area",
     category: "cafe-garden",
@@ -78,7 +78,7 @@ export const mediaAssets: Record<string, MediaAsset> = {
   },
   shambhalaGrounds: {
     id: "shambhala-grounds",
-    src: "/images/cafe-garden-poster.png",
+    src: "/images/cafe-garden-poster.jpg",
     alt: "Green outdoor adventure grounds near Shambhala Farms in Palghar, Maharashtra",
     caption: "Grounds near Shambhala Farms, Palghar",
     category: "grounds",
@@ -125,6 +125,7 @@ export const reelsCollection: ReelItem[] = [
     caption: "Fast 5v5 tactical matches through wooden bunkers.",
     poster: mediaAssets.paintballArena.src,
     alt: mediaAssets.paintballArena.alt,
+    videoSrc: "/videos/reel-teaser-3.mp4",
     href: "/adventures/paintball",
   },
   {
@@ -154,6 +155,7 @@ export const reelsCollection: ReelItem[] = [
     caption: "Supervised range sessions built for steady focus.",
     poster: mediaAssets.targetShooting.src,
     alt: mediaAssets.targetShooting.alt,
+    videoSrc: "/videos/reel-teaser-4.mp4",
     href: "/adventures/target-shooting",
   },
   {

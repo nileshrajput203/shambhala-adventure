@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
+import { getOpeningState } from "@/config/site";
+import { checkRateLimit, getClientIp, isSameOriginRequest } from "@/lib/rate-limit";
 
 interface NotifyPayload {
   eventType?: "click_event" | "notify_signup";
@@ -29,6 +31,18 @@ async function persistLocalRecord(record: Record<string, unknown>) {
 
 export async function POST(request: Request) {
   try {
+    if (!isSameOriginRequest(request)) {
+      return NextResponse.json({ ok: false, error: "Forbidden origin." }, { status: 403 });
+    }
+    const ip = getClientIp(request);
+    const rl = await checkRateLimit(`rl:notify:${ip}`, 20, 60);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { ok: false, error: "Too many requests. Please wait a moment." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+      );
+    }
+
     const body = (await request.json()) as NotifyPayload;
     const eventType = body.eventType ?? "notify_signup";
     const activity = body.activity?.trim() || "Explore Adventures";
@@ -114,11 +128,14 @@ export async function POST(request: Request) {
       }
     }
 
+    const opening = getOpeningState();
+
     return NextResponse.json({
       ok: true,
       mode: webhookUrl ? "delivered" : "captured",
-      notice:
-        "You're on the VIP launch list! As soon as we open, we'll notify you instantly.",
+      notice: opening.isOpen
+        ? "Thank you! Shambhala Adventures is now open in Palghar — our team will confirm your slot shortly."
+        : `You're on the list! Shambhala Adventures opens on ${opening.dateLabel} — we'll notify you with opening slots.`,
     });
   } catch {
     return NextResponse.json(

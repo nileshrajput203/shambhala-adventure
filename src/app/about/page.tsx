@@ -13,7 +13,7 @@ export const metadata = buildPageMetadata({
   description:
     "Discover the vision, philosophy, and outdoor adventure culture behind Shambhala Adventures near Shambhala Farms, Palghar, Maharashtra.",
   path: "/about",
-  image: "/images/cafe-garden-poster.png",
+  image: "/images/cafe-garden-poster.jpg",
 });
 
 const coreValues = [

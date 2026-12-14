@@ -80,12 +80,18 @@ export function buildLocalBusinessSchema() {
     url: siteConfig.domain,
     image: `${siteConfig.domain}/images/paintball-poster.jpg`,
     slogan: siteConfig.tagline,
+    openingDate: siteConfig.opening.dateIso,
     address: {
       "@type": "PostalAddress",
       streetAddress: siteConfig.location.landmark,
       addressLocality: siteConfig.location.city,
       addressRegion: siteConfig.location.state,
       addressCountry: "IN",
+    },
+    geo: {
+      "@type": "GeoCoordinates",
+      latitude: siteConfig.location.geo.latitude,
+      longitude: siteConfig.location.geo.longitude,
     },
     areaServed: siteConfig.location.regionServed.map((area) => ({
       "@type": "City",

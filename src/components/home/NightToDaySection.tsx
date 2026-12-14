@@ -6,8 +6,9 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { ArrowUpRight, MapPin, Navigation } from "lucide-react";
-import { siteConfig } from "@/config/site";
+import { DEFAULT_GOOGLE_MAPS_URL, siteConfig } from "@/config/site";
 import { useIsMobileOrCoarse, usePrefersReducedMotion } from "@/components/motion/GsapEngine";
+import { OpeningStatusBadge } from "@/components/ui/OpeningStatus";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -29,8 +30,7 @@ const STARS = [
   { cx: 1290, cy: 220, r: 1.4, o: 0.6 },
 ];
 
-const MAPS_URL =
-  siteConfig.location.mapsUrl ?? "https://maps.app.goo.gl/DjfR8N7P9ehE4iu97";
+const MAPS_URL = siteConfig.location.mapsUrl ?? DEFAULT_GOOGLE_MAPS_URL;
 
 // #region procedural-paper-tear
 type Flap = {
@@ -227,15 +227,13 @@ function bottomSheetD(
 
 function LocationPopupCard() {
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl border border-sand/35 bg-[#141C14]/95 p-5 pb-11 text-left text-ivory shadow-[0_32px_70px_-14px_rgba(0,0,0,0.78)] backdrop-blur-md sm:p-7 sm:pb-12">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full bg-orange/18 blur-2xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-12 -left-10 h-32 w-32 rounded-full bg-sand/12 blur-2xl"
-      />
+    <div
+      className="relative w-full overflow-hidden rounded-2xl border border-sand/35 bg-[#141C14]/98 p-5 pb-11 text-left text-ivory shadow-[0_24px_56px_-12px_rgba(0,0,0,0.82)] sm:p-7 sm:pb-12"
+      style={{
+        backgroundImage:
+          "radial-gradient(circle at 92% 8%, rgba(245,124,0,0.16), transparent 44%), radial-gradient(circle at 8% 92%, rgba(201,178,139,0.10), transparent 46%)",
+      }}
+    >
 
       <div className="relative z-10 space-y-4">
         <div className="flex items-center justify-between gap-3">
@@ -250,6 +248,8 @@ function LocationPopupCard() {
             Verified Pin
           </span>
         </div>
+
+        <OpeningStatusBadge showCountdown />
 
         <div className="flex items-start gap-3.5">
           <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-orange/40 bg-orange/15 text-orange">
@@ -432,17 +432,21 @@ export function NightToDaySection() {
     const el = sectionRef.current;
     const st = tearStateRef.current;
     if (!el || reducedMotion) return;
-    const ro = new ResizeObserver(() => {
+
+    const syncSize = () => {
       st.W = el.clientWidth;
       st.H = el.clientHeight;
       const svg = tearSvgRef.current;
-      if (svg) {
+      if (svg && st.W > 0 && st.H > 0) {
         svg.setAttribute("width", String(st.W));
         svg.setAttribute("height", String(st.H));
         svg.setAttribute("viewBox", `0 0 ${st.W} ${st.H}`);
       }
       scheduleDraw();
-    });
+    };
+
+    syncSize();
+    const ro = new ResizeObserver(syncSize);
     ro.observe(el);
     return () => {
       ro.disconnect();
@@ -462,17 +466,27 @@ export function NightToDaySection() {
         scrollTrigger: {
           trigger: root,
           start: "top top",
-          end: "+=2100",
+          end: isMobileOrCoarse ? "+=1250" : "+=1550",
           pin: true,
-          scrub: 1,
-          anticipatePin: 1,
+          pinSpacing: true,
+          scrub: isMobileOrCoarse ? 0.25 : 0.45,
+          anticipatePin: isMobileOrCoarse ? 0 : 1,
           refreshPriority: 1,
           invalidateOnRefresh: true,
+          onRefresh: (self) => {
+            const nextProg = clamp01((self.progress - 0.44) / 0.4);
+            tearStateRef.current.prog = nextProg;
+            scheduleDraw();
+          },
           onUpdate: (self) => {
             // Tear opens straight from the middle the moment the rising sun hits center (0.44 -> 0.84)
             const nextProg = clamp01((self.progress - 0.44) / 0.4);
-            const tearThreshold = window.innerWidth < 768 ? 0.008 : 0.0005;
-            if (Math.abs(nextProg - tearStateRef.current.prog) > tearThreshold) {
+            const tearThreshold = isMobileOrCoarse ? 0.012 : 0.002;
+            if (
+              nextProg === 0 ||
+              nextProg === 1 ||
+              Math.abs(nextProg - tearStateRef.current.prog) > tearThreshold
+            ) {
               tearStateRef.current.prog = nextProg;
               scheduleDraw();
             }
@@ -575,41 +589,59 @@ export function NightToDaySection() {
           0.4
         );
 
-      // Continuous living micro-motion for the hand & each individual gripping finger
-      gsap.to("[data-hand-float]", {
-        y: -5,
-        rotation: 0.85,
-        duration: 2.5,
-        repeat: -1,
-        yoyo: true,
-        ease: "sine.inOut",
-      });
-
-      gsap.to("[data-finger-thumb]", {
-        rotation: 3.6,
-        x: 2,
-        y: -1.5,
-        duration: 1.85,
-        repeat: -1,
-        yoyo: true,
-        ease: "sine.inOut",
-      });
-
-      const fingerEls = root.querySelectorAll<SVGGElement>("[data-finger-idx]");
-      fingerEls.forEach((el, idx) => {
-        gsap.to(el, {
-          y: idx % 2 === 0 ? -2.4 : -1.8,
-          rotation: (idx - 1.5) * 1.35,
-          duration: 1.6 + idx * 0.24,
-          delay: idx * 0.18,
+      // Continuous living micro-motion for the hand & fingers (paused whenever section is off-screen)
+      const idleTweens: gsap.core.Tween[] = [
+        gsap.to("[data-hand-float]", {
+          y: -5,
+          rotation: 0.85,
+          duration: 2.5,
           repeat: -1,
           yoyo: true,
           ease: "sine.inOut",
-          transformOrigin: "50% 100%",
-        });
+          paused: true,
+        }),
+        gsap.to("[data-finger-thumb]", {
+          rotation: 3.6,
+          x: 2,
+          y: -1.5,
+          duration: 1.85,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut",
+          paused: true,
+        }),
+      ];
+
+      const fingerEls = root.querySelectorAll<SVGGElement>("[data-finger-idx]");
+      fingerEls.forEach((el, idx) => {
+        idleTweens.push(
+          gsap.to(el, {
+            y: idx % 2 === 0 ? -2.4 : -1.8,
+            rotation: (idx - 1.5) * 1.35,
+            duration: 1.6 + idx * 0.24,
+            delay: idx * 0.18,
+            repeat: -1,
+            yoyo: true,
+            ease: "sine.inOut",
+            transformOrigin: "50% 100%",
+            paused: true,
+          })
+        );
       });
 
-      if (handTiltRef.current) {
+      const idleIo = new IntersectionObserver(
+        ([entry]) => {
+          const active = entry.isIntersecting && !document.hidden;
+          for (const tw of idleTweens) {
+            if (active) tw.play();
+            else tw.pause();
+          }
+        },
+        { threshold: 0.05 }
+      );
+      idleIo.observe(root);
+
+      if (!isMobileOrCoarse && handTiltRef.current) {
         handQuickXRef.current = gsap.quickTo(handTiltRef.current, "x", {
           duration: 0.55,
           ease: "power3.out",
@@ -619,12 +651,21 @@ export function NightToDaySection() {
           ease: "power3.out",
         });
       }
+
+      return () => {
+        idleIo.disconnect();
+      };
     },
-    { scope: sectionRef, dependencies: [reducedMotion, scheduleDraw] }
+    { scope: sectionRef, dependencies: [reducedMotion, isMobileOrCoarse, scheduleDraw] }
   );
 
   const onPointerMove = (e: React.PointerEvent) => {
-    if (reducedMotion || !sectionRef.current) return;
+    if (reducedMotion || isMobileOrCoarse || e.pointerType !== "mouse" || !sectionRef.current) {
+      return;
+    }
+    const { W, H } = tearStateRef.current;
+    const width = W || sectionRef.current.clientWidth;
+    const height = H || sectionRef.current.clientHeight;
     const r = sectionRef.current.getBoundingClientRect();
     const lx = e.clientX - r.left;
     const ly = e.clientY - r.top;
@@ -632,9 +673,11 @@ export function NightToDaySection() {
     tearStateRef.current.py = ly;
     scheduleDraw();
 
-    const nx = (lx / r.width - 0.5) * 2;
-    handQuickXRef.current?.(nx * 10);
-    handQuickRotRef.current?.(nx * 2.4);
+    if (width > 0 && height > 0) {
+      const nx = (lx / width - 0.5) * 2;
+      handQuickXRef.current?.(nx * 10);
+      handQuickRotRef.current?.(nx * 2.4);
+    }
   };
 
   const onPointerLeave = () => {
@@ -659,12 +702,13 @@ export function NightToDaySection() {
   }
 
   return (
-    <section
-      ref={sectionRef}
-      onPointerMove={onPointerMove}
-      onPointerLeave={onPointerLeave}
-      aria-label="Night to Day Horizon Transition & Location Reveal"
-      className="relative h-[100svh] w-full overflow-hidden bg-[#080B07] select-none"
+    <div>
+      <section
+        ref={sectionRef}
+        onPointerMove={onPointerMove}
+        onPointerLeave={onPointerLeave}
+        aria-label="Night to Day Horizon Transition & Location Reveal"
+        className="relative h-[100svh] w-full overflow-hidden bg-[#080B07] select-none"
     >
       {/* Sky Layers */}
       <div
@@ -763,10 +807,10 @@ export function NightToDaySection() {
       <div
         data-mist
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-[-10%] bottom-[22%] h-36 opacity-0 blur-2xl"
+        className="pointer-events-none absolute inset-x-[-10%] bottom-[20%] h-44 opacity-0"
         style={{
           background:
-            "radial-gradient(ellipse 60% 50% at 50% 50%, rgba(248,246,239,0.75), rgba(223,207,175,0.35) 55%, transparent 100%)",
+            "radial-gradient(ellipse 58% 48% at 50% 50%, rgba(248,246,239,0.68), rgba(223,207,175,0.28) 52%, transparent 82%)",
         }}
       />
 
@@ -1032,7 +1076,7 @@ export function NightToDaySection() {
                   <g
                     data-grip-finger
                     data-finger-thumb
-                    filter={`url(#${uid}fSh)`}
+                    filter={isMobileOrCoarse ? undefined : `url(#${uid}fSh)`}
                     style={{ transformOrigin: "106px 94px" }}
                   >
                     {/* Base warm brown silhouette + thin clean editorial outline */}
@@ -1072,7 +1116,7 @@ export function NightToDaySection() {
                   </g>
 
                   {/* Index Finger (3 segments: proximal, middle, distal) */}
-                  <g data-grip-finger data-finger-idx="0" filter={`url(#${uid}fSh)`}>
+                  <g data-grip-finger data-finger-idx="0" filter={isMobileOrCoarse ? undefined : `url(#${uid}fSh)`}>
                     <path
                       d="M191 90 C190 77 190 64 191 54 C192 43 196 37 203 37 C210 37 214 43 215 54 C216 64 216 77 215 90 Z"
                       fill="#B57854"
@@ -1100,7 +1144,7 @@ export function NightToDaySection() {
                   </g>
 
                   {/* Middle Finger (longest digit, 3 segments) */}
-                  <g data-grip-finger data-finger-idx="1" filter={`url(#${uid}fSh)`}>
+                  <g data-grip-finger data-finger-idx="1" filter={isMobileOrCoarse ? undefined : `url(#${uid}fSh)`}>
                     <path
                       d="M222 90 C221 75 221 60 222 48 C223 36 227 30 235 30 C242 30 246 36 247 48 C248 60 248 75 247 90 Z"
                       fill="#B57854"
@@ -1127,7 +1171,7 @@ export function NightToDaySection() {
                   </g>
 
                   {/* Ring Finger (close to index length, 3 segments) */}
-                  <g data-grip-finger data-finger-idx="2" filter={`url(#${uid}fSh)`}>
+                  <g data-grip-finger data-finger-idx="2" filter={isMobileOrCoarse ? undefined : `url(#${uid}fSh)`}>
                     <path
                       d="M254 90 C253 77 253 64 254 55 C255 44 259 38 266 38 C273 38 277 44 278 55 C279 65 278 78 276 90 Z"
                       fill="#B57854"
@@ -1154,7 +1198,7 @@ export function NightToDaySection() {
                   </g>
 
                   {/* Pinky Finger (shortest digit, 3 segments) */}
-                  <g data-grip-finger data-finger-idx="3" filter={`url(#${uid}fSh)`}>
+                  <g data-grip-finger data-finger-idx="3" filter={isMobileOrCoarse ? undefined : `url(#${uid}fSh)`}>
                     <path
                       d="M284 90 C284 79 285 69 286 61 C287 52 291 47 297 47 C303 47 306 52 307 61 C308 70 306 81 303 90 Z"
                       fill="#B57854"
@@ -1284,12 +1328,13 @@ export function NightToDaySection() {
       <div className="pointer-events-none absolute inset-x-0 top-20 z-40 flex justify-center px-5 sm:top-24">
         <div
           data-clock-pill
-          className="inline-flex items-center gap-2.5 border border-sand/25 bg-charcoal/75 px-4 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-sand backdrop-blur-md"
+          className="inline-flex items-center gap-2.5 border border-sand/25 bg-charcoal/90 px-4 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-sand"
         >
           <span className="h-2 w-2 rounded-full bg-orange" />
           <span ref={timeLabelRef}>05:15 AM · NIGHT TRAIL</span>
         </div>
       </div>
-    </section>
+      </section>
+    </div>
   );
 }

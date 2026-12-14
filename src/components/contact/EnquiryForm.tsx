@@ -6,6 +6,7 @@ import { Check, Copy, Loader2, Send, AlertCircle, Info } from "lucide-react";
 import { phase1Activities } from "@/config/activities";
 import { getWhatsAppUrl } from "@/config/site";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import { OpeningStatusBadge, useOpeningStatus } from "@/components/ui/OpeningStatus";
 
 const activityChoices = [
   ...phase1Activities.map((a) => a.name),
@@ -29,6 +30,7 @@ interface SubmissionResult {
 
 export function EnquiryForm() {
   const searchParams = useSearchParams();
+  const opening = useOpeningStatus();
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -73,6 +75,10 @@ export function EnquiryForm() {
     }
     if (!visitDate) {
       nextErrors.visitDate = "Select your preferred visit date.";
+    } else if (visitDate < opening.minBookableDate) {
+      nextErrors.visitDate = opening.isOpen
+        ? "Select today or an upcoming date."
+        : `Bookings open from ${opening.dateLabel} onwards.`;
     }
     const count = Number(visitors);
     if (!Number.isFinite(count) || count < 1 || count > 500) {
@@ -163,15 +169,19 @@ export function EnquiryForm() {
       className="space-y-6 border border-olive/15 bg-white p-6 shadow-sm sm:p-10"
     >
       <div className="border-b border-olive/12 pb-5">
-        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-orange">
-          Visit &amp; Group Enquiry
-        </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-orange">
+            Visit &amp; Group Enquiry
+          </span>
+          <OpeningStatusBadge tone="light" showCountdown />
+        </div>
         <h2 className="mt-2 font-display text-3xl font-extrabold uppercase text-charcoal">
           Plan Your Visit to Shambhala
         </h2>
         <p className="mt-1.5 text-sm text-olive/75">
-          Share your preferred date, squad size, and activities. Our team confirms availability
-          and rates directly.
+          {opening.isOpen
+            ? "Share your preferred date, squad size, and activities. Our team confirms availability and rates directly."
+            : `Opening ${opening.dateLabel} in Palghar. Pre-book your preferred date from ${opening.shortLabel} onwards.`}
         </p>
       </div>
 
@@ -270,11 +280,17 @@ export function EnquiryForm() {
             id="visitDate"
             name="visitDate"
             type="date"
+            min={opening.minBookableDate}
             required
             value={visitDate}
             onChange={(e) => setVisitDate(e.target.value)}
             className="w-full border border-olive/20 bg-ivory/50 px-4 py-3 text-sm text-charcoal focus:border-orange focus:bg-white focus:outline-none [color-scheme:light]"
           />
+          {!opening.isOpen && (
+            <p className="mt-1.5 font-mono text-[10px] text-olive/70">
+              Opening {opening.dateLabel} — advance slots open from {opening.shortLabel}.
+            </p>
+          )}
           {errors.visitDate && (
             <p className="mt-1.5 text-xs text-orange">{errors.visitDate}</p>
           )}

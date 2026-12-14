@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, CheckCircle2, ShieldAlert, Users, Wrench } from "lucide-react";
 import { getActivityBySlug, phase1Activities } from "@/config/activities";
+import { siteConfig } from "@/config/site";
 import { buildActivitySchema, buildFAQSchema, buildPageMetadata } from "@/lib/seo";
 import { StructuredData } from "@/components/seo/StructuredData";
 import { PageHero } from "@/components/layout/PageHero";
@@ -192,7 +193,7 @@ export default async function ActivityDetailPage({
               </h2>
             </div>
             <span className="font-mono text-[11px] text-sand/75">
-              Photos coming soon · Tap any card to get notified
+              Opening {siteConfig.opening.dateLabel} · Tap any card to pre-book
             </span>
           </div>
 

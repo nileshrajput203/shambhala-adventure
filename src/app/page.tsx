@@ -3,6 +3,7 @@ import { buildFAQSchema, buildPageMetadata } from "@/lib/seo";
 import { homeShowcaseFaqs } from "@/config/faqs";
 import { StructuredData } from "@/components/seo/StructuredData";
 import { HeroSection } from "@/components/home/HeroSection";
+import { LaunchCountdownStrip } from "@/components/home/LaunchCountdownStrip";
 import { MapTrailSection } from "@/components/home/MapTrailSection";
 import { NightToDaySection } from "@/components/home/NightToDaySection";
 import { ExperienceShowcaseSection } from "@/components/home/ExperienceShowcaseSection";
@@ -23,6 +24,7 @@ export default function HomePage() {
     <>
       <StructuredData data={buildFAQSchema(homeShowcaseFaqs)} />
       <HeroSection />
+      <LaunchCountdownStrip />
       <MapTrailSection />
       <NightToDaySection />
       <ExperienceShowcaseSection />

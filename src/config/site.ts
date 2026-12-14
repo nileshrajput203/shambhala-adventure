@@ -4,6 +4,11 @@ export interface SiteConfig {
   tagline: string;
   subTagline: string;
   domain: string;
+  opening: {
+    dateIso: string;
+    dateLabel: string;
+    shortLabel: string;
+  };
   location: {
     landmark: string;
     city: string;
@@ -12,6 +17,10 @@ export interface SiteConfig {
     fullAddress: string;
     regionServed: string[];
     coordinatesLabel: string;
+    geo: {
+      latitude: number;
+      longitude: number;
+    };
     /** Set NEXT_PUBLIC_GOOGLE_MAPS_URL when verified */
     mapsUrl: string | null;
     /** Set NEXT_PUBLIC_GOOGLE_MAPS_EMBED_URL when verified */
@@ -52,12 +61,33 @@ const cleanEnv = (value: string | undefined): string | null => {
   return trimmed.length > 0 ? trimmed : null;
 };
 
+export const DEFAULT_GOOGLE_MAPS_URL = "https://maps.app.goo.gl/9Lb3DcoPxmHxsb2t5";
+export const DEFAULT_GOOGLE_MAPS_EMBED_URL =
+  "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3756!2d72.781436!3d19.7180437!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3be71dcb668f0e37%3A0x8f11cb6b21b0ca59!2sShambhala%20adventures!5e1!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin";
+
+/** Force Google Maps embeds into satellite mode (`!5e1` / `t=k`) */
+function toSatelliteEmbedUrl(url: string): string {
+  if (url.includes("!5e0")) {
+    return url.replaceAll("!5e0", "!5e1");
+  }
+  if (url.includes("output=embed") && !/[?&]t=k\b/.test(url)) {
+    const cleaned = url.replace(/([?&])t=[^&]+&?/, "$1").replace(/[?&]$/, "");
+    return `${cleaned}${cleaned.includes("?") ? "&" : "?"}t=k`;
+  }
+  return url;
+}
+
 export const siteConfig: SiteConfig = {
   brandName: "Shambhala Adventures",
   shortName: "Shambhala",
   tagline: "More Than a Game. It's an Adventure.",
   subTagline: "Outdoor Paintball, Archery, Target Shooting & Cricket in Palghar.",
   domain: cleanEnv(process.env.NEXT_PUBLIC_SITE_URL) ?? "https://shambhala-adventures.com",
+  opening: {
+    dateIso: "2026-12-18",
+    dateLabel: "18th December 2026",
+    shortLabel: "18 Dec 2026",
+  },
   location: {
     landmark: "Near Shambhala Farms",
     city: "Palghar",
@@ -66,10 +96,17 @@ export const siteConfig: SiteConfig = {
     fullAddress: "Near Shambhala Farms, Palghar, Maharashtra, India",
     regionServed: ["Palghar", "Mumbai", "Thane", "Vasai-Virar", "Boisar"],
     coordinatesLabel: "PALGHAR · MAHARASHTRA · NEAR SHAMBHALA FARMS",
+    geo: {
+      latitude: 19.7180437,
+      longitude: 72.781436,
+    },
     mapsUrl:
       cleanEnv(process.env.NEXT_PUBLIC_GOOGLE_MAPS_URL) ??
-      "https://maps.app.goo.gl/DjfR8N7P9ehE4iu97",
-    mapsEmbedUrl: cleanEnv(process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_URL),
+      DEFAULT_GOOGLE_MAPS_URL,
+    mapsEmbedUrl: toSatelliteEmbedUrl(
+      cleanEnv(process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_URL) ??
+        DEFAULT_GOOGLE_MAPS_EMBED_URL,
+    ),
   },
   contact: {
     phone: cleanEnv(process.env.NEXT_PUBLIC_PHONE_NUMBER) ?? "+91 87664 43764",
@@ -106,4 +143,51 @@ export function getPhoneHref(): string | null {
   if (!siteConfig.contact.phone) return null;
   const cleaned = siteConfig.contact.phone.replace(/[^\d+]/g, "");
   return cleaned ? `tel:${cleaned}` : null;
+}
+
+export interface OpeningState {
+  isOpen: boolean;
+  daysRemaining: number;
+  todayIst: string;
+  dateIso: string;
+  dateLabel: string;
+  shortLabel: string;
+  badgeLabel: string;
+  minBookableDate: string;
+}
+
+/** Returns current calendar date in IST (Asia/Kolkata, +05:30) as YYYY-MM-DD. */
+export function getIstDateIso(now = new Date()): string {
+  const istMs = now.getTime() + 330 * 60_000;
+  return new Date(istMs).toISOString().slice(0, 10);
+}
+
+/** Computes live opening state against the 18th December 2026 launch date in IST. */
+export function getOpeningState(now = new Date()): OpeningState {
+  const todayIst = getIstDateIso(now);
+  const { dateIso, dateLabel, shortLabel } = siteConfig.opening;
+  const isOpen = todayIst >= dateIso;
+
+  const todayMidnight = Date.parse(`${todayIst}T00:00:00Z`);
+  const openMidnight = Date.parse(`${dateIso}T00:00:00Z`);
+  const daysRemaining = isOpen
+    ? 0
+    : Math.max(0, Math.round((openMidnight - todayMidnight) / 86_400_000));
+
+  const badgeLabel = isOpen
+    ? `Now Open · Since ${shortLabel}`
+    : daysRemaining === 1
+      ? `Opening Tomorrow · ${shortLabel}`
+      : `Opening ${shortLabel}`;
+
+  return {
+    isOpen,
+    daysRemaining,
+    todayIst,
+    dateIso,
+    dateLabel,
+    shortLabel,
+    badgeLabel,
+    minBookableDate: isOpen ? todayIst : dateIso,
+  };
 }

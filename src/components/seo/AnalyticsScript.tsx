@@ -4,7 +4,7 @@ import { siteConfig } from "@/config/site";
 
 export function AnalyticsScript() {
   const id = siteConfig.integrations.gaMeasurementId;
-  if (!id) return null;
+  if (!id || !/^G-[A-Z0-9]+$/i.test(id)) return null;
 
   return (
     <>

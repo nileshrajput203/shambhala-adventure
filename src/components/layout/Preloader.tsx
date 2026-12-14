@@ -19,28 +19,34 @@ export function Preloader() {
     () => {
       if (done || !rootRef.current) return;
 
+      try {
+        if (window.sessionStorage.getItem("shambhala_seen_preloader") === "1") {
+          setDone(true);
+          return;
+        }
+        window.sessionStorage.setItem("shambhala_seen_preloader", "1");
+      } catch {
+        // Ignore storage errors in private contexts
+      }
+
       if (reducedMotion) {
         gsap.set("[data-hud], [data-bracket]", { opacity: 1 });
         gsap.set("[data-logo-reveal]", { clipPath: "inset(0 0% 0 0)" });
         gsap.set("[data-bar-fill]", { scaleX: 1 });
         gsap.to(rootRef.current, {
           opacity: 0,
-          duration: 0.25,
-          delay: 0.2,
+          duration: 0.2,
+          delay: 0.1,
           ease: "power2.out",
           onComplete: () => setDone(true),
         });
         return;
       }
 
-      const prevOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
-
       const counter = { val: 0 };
 
       const tl = gsap.timeline({
         onComplete: () => {
-          document.body.style.overflow = prevOverflow;
           setDone(true);
         },
       });
@@ -48,40 +54,40 @@ export function Preloader() {
       // 1. Corner brackets snap into rigid frame
       tl.fromTo(
         "[data-bracket]",
-        { scale: 1.35, opacity: 0 },
+        { scale: 1.25, opacity: 0 },
         {
           scale: 1,
           opacity: 1,
-          duration: 0.32,
-          stagger: 0.03,
+          duration: 0.16,
+          stagger: 0.02,
           ease: "power4.out",
         }
       )
         // 2. HUD header & rigid track lock in
         .fromTo(
           "[data-hud]",
-          { y: 8, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.26, ease: "power3.out" },
-          "-=0.18"
+          { y: 6, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.14, ease: "power3.out" },
+          "-=0.1"
         )
-        // 3. Hard left-to-right shutter reveal on the official ShambhalaLogo + progress ramp
+        // 3. Fast left-to-right shutter reveal on ShambhalaLogo + progress ramp
         .fromTo(
           "[data-logo-reveal]",
           { clipPath: "inset(0 100% 0 0)" },
-          { clipPath: "inset(0 0% 0 0)", duration: 0.85, ease: "power3.inOut" },
-          "-=0.1"
+          { clipPath: "inset(0 0% 0 0)", duration: 0.42, ease: "power3.inOut" },
+          "-=0.08"
         )
         .fromTo(
           "[data-bar-fill]",
           { scaleX: 0 },
-          { scaleX: 1, duration: 0.95, ease: "power2.inOut" },
+          { scaleX: 1, duration: 0.45, ease: "power2.inOut" },
           "<"
         )
         .to(
           counter,
           {
             val: 100,
-            duration: 0.95,
+            duration: 0.45,
             ease: "power2.inOut",
             onUpdate: () => {
               const pct = Math.round(counter.val);
@@ -100,45 +106,45 @@ export function Preloader() {
           },
           "<"
         )
-        // 4. Brief solid impact lock at 100% + center orange seam flash
+        // 4. Center orange seam flash
         .to("[data-seam]", {
           scaleX: 1,
           opacity: 1,
-          duration: 0.16,
+          duration: 0.1,
           ease: "power4.out",
         })
-        // 5. Center HUD snaps off before heavy blast doors split apart
+        // 5. Center HUD snaps off before blast doors split apart
         .to(
           "[data-center-stage]",
           {
             opacity: 0,
             scale: 0.97,
-            duration: 0.16,
+            duration: 0.1,
             ease: "power3.in",
           },
-          "+=0.08"
+          "+=0.04"
         )
         .to(
           "[data-bracket]",
           {
             opacity: 0,
-            duration: 0.14,
+            duration: 0.1,
             ease: "power2.in",
           },
           "<"
         )
-        // 6. Solid charcoal top & bottom shutters split open violently/crisply
+        // 6. Solid charcoal top & bottom shutters split open
         .set(rootRef.current, { pointerEvents: "none" })
         .to("[data-shutter-top]", {
           yPercent: -102,
-          duration: 0.62,
+          duration: 0.36,
           ease: "power4.inOut",
         })
         .to(
           "[data-shutter-bottom]",
           {
             yPercent: 102,
-            duration: 0.62,
+            duration: 0.36,
             ease: "power4.inOut",
           },
           "<"
@@ -147,15 +153,11 @@ export function Preloader() {
           "[data-seam]",
           {
             opacity: 0,
-            duration: 0.2,
+            duration: 0.12,
             ease: "power2.out",
           },
-          "<0.08"
+          "<0.05"
         );
-
-      return () => {
-        document.body.style.overflow = prevOverflow;
-      };
     },
     { scope: rootRef, dependencies: [reducedMotion] }
   );

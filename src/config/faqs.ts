@@ -1,3 +1,7 @@
+import { DEFAULT_GOOGLE_MAPS_URL, siteConfig } from "@/config/site";
+
+const mapsUrl = siteConfig.location.mapsUrl ?? DEFAULT_GOOGLE_MAPS_URL;
+
 export interface FAQItem {
   id: string;
   category: "Activities" | "Bookings" | "Groups" | "Location" | "Safety" | "General";
@@ -18,16 +22,16 @@ export const allFaqs: FAQItem[] = [
   {
     id: "what-is-shambhala",
     category: "General",
-    question: "What is Shambhala Adventures?",
+    question: "What is Shambhala Adventures and when does it open?",
     answer:
-      "Shambhala Adventures is an outdoor recreation ground near Shambhala Farms in Palghar, Maharashtra. It brings together four activities (Paintball Arena, Target Shooting, Archery, and a Cricket Practice Machine) along with a Café and Garden seating area.",
+      "Shambhala Adventures is an outdoor recreation ground near Shambhala Farms in Palghar, Maharashtra, opening on 18th December 2026. It brings together four activities (Paintball Arena, Target Shooting, Archery, and a Cricket Practice Machine) along with a Café and Garden seating area.",
   },
   {
     id: "activities-available-phase1",
     category: "Activities",
-    question: "What activities are available right now?",
+    question: "What activities are available at Shambhala Adventures?",
     answer:
-      "You can play Paintball, Target Shooting, Archery, and Cricket Practice Machine sessions, and spend downtime in our Café and Garden area.",
+      "Starting 18th December 2026, you can play Paintball, Target Shooting, Archery, and Cricket Practice Machine sessions, and spend downtime in our Café and Garden area.",
   },
   {
     id: "beginners-welcome",
@@ -62,7 +66,7 @@ export const allFaqs: FAQItem[] = [
     category: "Location",
     question: "How do I get exact directions and slot timings?",
     answer:
-      "Open our Google Maps pin at https://maps.app.goo.gl/DjfR8N7P9ehE4iu97 for turn-by-turn directions near Shambhala Farms, Palghar, and message +91 87664 43764 on WhatsApp or submit the enquiry form to confirm open slot timings.",
+      `Open our Google Maps pin at ${mapsUrl} for turn-by-turn directions near Shambhala Farms, Palghar, and message +91 87664 43764 on WhatsApp or submit the enquiry form to confirm open slot timings.`,
   },
   {
     id: "safety-arrangements",
@@ -83,7 +87,7 @@ export const allFaqs: FAQItem[] = [
     category: "Bookings",
     question: "How do I book a visit or check slot availability?",
     answer:
-      "Fill out the Plan Your Visit form on the Contact page or message us on WhatsApp with your preferred date, headcount, and activities. We confirm slots directly.",
+      "Opening 18th December 2026 — fill out the Plan Your Visit form on the Contact page or message us on WhatsApp (+91 87664 43764) with your preferred date, headcount, and activities to reserve a slot.",
   },
   {
     id: "pricing-availability",
@@ -133,8 +137,8 @@ export const homeShowcaseFaqs: Pick<FAQItem, "id" | "question" | "answer">[] = [
   },
   {
     id: "location-and-timings",
-    question: "Where are you located and how do timings work?",
+    question: "Where are you located and when do you open?",
     answer:
-      "We are located near Shambhala Farms in Palghar, Maharashtra (Google Maps: https://maps.app.goo.gl/DjfR8N7P9ehE4iu97) — an easy drive from Palghar, Boisar, Vasai-Virar, Thane, and Mumbai. Message +91 87664 43764 on WhatsApp to confirm available slot timings.",
+      `Opening 18th December 2026 near Shambhala Farms in Palghar, Maharashtra (Google Maps: ${mapsUrl}) — an easy drive from Palghar, Boisar, Vasai-Virar, Thane, and Mumbai. Message +91 87664 43764 on WhatsApp to confirm available slot timings.`,
   },
 ];

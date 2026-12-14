@@ -53,6 +53,10 @@ export const metadata: Metadata = {
     locale: "en_IN",
     siteName: siteConfig.brandName,
   },
+  manifest: "/site.webmanifest",
+  appleWebApp: {
+    title: siteConfig.brandName,
+  },
 };
 
 export default function RootLayout({

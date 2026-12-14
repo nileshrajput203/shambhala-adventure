@@ -12,7 +12,7 @@ export const metadata = buildPageMetadata({
   description:
     "Take a break between outdoor games at the Shambhala Adventures Café & Garden near Shambhala Farms, Palghar, with open-air seating, snacks, and cold drinks.",
   path: "/cafe-garden",
-  image: "/images/cafe-garden-poster.png",
+  image: "/images/cafe-garden-poster.jpg",
 });
 
 export default function CafeGardenPage() {

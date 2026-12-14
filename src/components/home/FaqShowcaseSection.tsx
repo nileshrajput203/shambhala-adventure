@@ -19,7 +19,7 @@ export function FaqShowcaseSection() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_25%_55%,rgba(31,42,31,0.55),transparent_65%)]"
       />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 sh-noise" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 sh-grain opacity-50" />
 
       <div className="relative mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
         {/* Centered Header */}

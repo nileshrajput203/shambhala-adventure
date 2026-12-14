@@ -92,7 +92,7 @@ export function Navbar() {
       <header
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
           scrolled || pathname !== "/"
-            ? "bg-charcoal/95 backdrop-blur-md border-b border-sand/15 py-3"
+            ? "bg-charcoal/96 border-b border-sand/15 py-3"
             : "bg-gradient-to-b from-charcoal/80 via-charcoal/35 to-transparent py-4 md:py-5"
         }`}
       >

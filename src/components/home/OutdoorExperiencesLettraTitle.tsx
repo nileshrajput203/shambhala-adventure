@@ -2,24 +2,31 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { TextEffect } from "lettra/three";
-import { SplitTextReveal, usePrefersReducedMotion } from "@/components/motion/GsapEngine";
+import {
+  SplitTextReveal,
+  useIsMobileOrCoarse,
+  usePrefersReducedMotion,
+} from "@/components/motion/GsapEngine";
 
 export function OutdoorExperiencesLettraTitle() {
   const prefersReducedMotion = usePrefersReducedMotion();
+  const isMobileOrCoarse = useIsMobileOrCoarse();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
   const [fallback, setFallback] = useState(false);
 
   useEffect(() => {
-    if (prefersReducedMotion) return;
+    if (prefersReducedMotion || isMobileOrCoarse) return;
     const container = containerRef.current;
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
 
     let cancelled = false;
+    let started = false;
     let rafId = 0;
     let cleanupFn: (() => void) | null = null;
+    let preObserver: IntersectionObserver | null = null;
 
     async function init() {
       if (!container || !canvas) return;
@@ -60,7 +67,7 @@ export function OutdoorExperiencesLettraTitle() {
         alpha: true,
         powerPreference: "high-performance",
       });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       renderer.setSize(width, height, false);
       renderer.setClearColor(0x000000, 0);
 
@@ -195,6 +202,13 @@ export function OutdoorExperiencesLettraTitle() {
       const hitPoint = new Vector3();
       const ndc = new Vector2();
 
+      const scheduleTick = () => {
+        if (!rafId && !cancelled && inViewport) {
+          lastTime = performance.now();
+          rafId = requestAnimationFrame(tick);
+        }
+      };
+
       const observer = new IntersectionObserver(
         (entries) => {
           for (const entry of entries) {
@@ -204,10 +218,7 @@ export function OutdoorExperiencesLettraTitle() {
                 isVisible = true;
                 revealStartedAt = performance.now();
               }
-              if (!rafId && !cancelled) {
-                lastTime = performance.now();
-                rafId = requestAnimationFrame(tick);
-              }
+              scheduleTick();
             }
           }
         },
@@ -227,18 +238,23 @@ export function OutdoorExperiencesLettraTitle() {
         }
         targetTilt.set(ny * 0.14, nx * 0.12);
         targetHover = 1;
+        scheduleTick();
       };
 
       const onPointerLeave = () => {
         targetHover = 0;
         targetTilt.set(0, 0);
+        scheduleTick();
       };
 
       container.addEventListener("pointermove", onPointerMove, { passive: true });
       container.addEventListener("pointerleave", onPointerLeave, { passive: true });
 
       const resizeObserver = new ResizeObserver(() => {
-        if (!cancelled) fitScale();
+        if (!cancelled) {
+          fitScale();
+          renderer.render(scene, camera);
+        }
       });
       resizeObserver.observe(container);
 
@@ -250,6 +266,7 @@ export function OutdoorExperiencesLettraTitle() {
         const dt = Math.min((now - lastTime) / 1000, 0.05);
         lastTime = now;
 
+        let revealActive = false;
         if (isVisible) {
           const elapsed = Math.max(0, (now - revealStartedAt) / 1000);
           const wipeProgress = Math.min(elapsed / 0.85, 1);
@@ -258,6 +275,7 @@ export function OutdoorExperiencesLettraTitle() {
 
           const scrambleDecay = Math.max(0, 1 - elapsed / 0.9);
           text.uniforms.scramble.value = 0.65 * scrambleDecay * scrambleDecay;
+          revealActive = elapsed < 0.95;
         }
 
         const lerpAlpha = 1 - Math.exp(-10 * dt);
@@ -268,24 +286,30 @@ export function OutdoorExperiencesLettraTitle() {
         hoverStrength.value = currentHover;
         pointer.value.copy(currentPointer);
 
-        // Subtle living 3D perspective tilt + gentle breathing float
-        const breath = Math.sin(now * 0.0014) * 0.025;
-        text.mesh.rotation.x = currentTilt.x + breath;
+        text.mesh.rotation.x = currentTilt.x;
         text.mesh.rotation.y = currentTilt.y;
 
         renderer.render(scene, camera);
-        if (!cancelled && inViewport) {
+
+        const settled =
+          !revealActive &&
+          targetHover === 0 &&
+          currentHover < 0.004 &&
+          Math.abs(currentTilt.x) < 0.002 &&
+          Math.abs(currentTilt.y) < 0.002;
+
+        if (!cancelled && inViewport && !settled) {
           rafId = requestAnimationFrame(tick);
         }
       };
 
-      // Render one initial frame, then animate while in viewport
+      // Render one initial frame, then animate while active in viewport
       renderer.render(scene, camera);
       if (container.getBoundingClientRect().top < window.innerHeight) {
         inViewport = true;
         isVisible = true;
         revealStartedAt = performance.now();
-        rafId = requestAnimationFrame(tick);
+        scheduleTick();
       }
 
       cleanupFn = () => {
@@ -300,17 +324,32 @@ export function OutdoorExperiencesLettraTitle() {
       };
     }
 
-    init().catch(() => {
-      if (!cancelled) setFallback(true);
-    });
+    const startInit = () => {
+      if (started || cancelled) return;
+      started = true;
+      preObserver?.disconnect();
+      preObserver = null;
+      init().catch(() => {
+        if (!cancelled) setFallback(true);
+      });
+    };
+
+    preObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) startInit();
+      },
+      { rootMargin: "350px" }
+    );
+    preObserver.observe(container);
 
     return () => {
       cancelled = true;
+      preObserver?.disconnect();
       if (cleanupFn) cleanupFn();
     };
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, isMobileOrCoarse]);
 
-  if (prefersReducedMotion || fallback) {
+  if (prefersReducedMotion || isMobileOrCoarse || fallback) {
     return (
       <SplitTextReveal
         text="Outdoor Experiences"

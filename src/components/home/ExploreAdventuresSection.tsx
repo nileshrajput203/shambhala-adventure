@@ -6,10 +6,12 @@ import { AlertTriangle, ArrowUpRight, Crosshair } from "lucide-react";
 import { phase1Activities } from "@/config/activities";
 import { SplitTextReveal } from "@/components/motion/GsapEngine";
 import { useComingSoonModal } from "@/components/ui/ComingSoonModalContext";
+import { useOpeningStatus } from "@/components/ui/OpeningStatus";
 
 export function ExploreAdventuresSection() {
   const [activeSlug, setActiveSlug] = useState<string>(phase1Activities[0].slug);
   const { openComingSoon } = useComingSoonModal();
+  const opening = useOpeningStatus();
 
   const activeActivity =
     phase1Activities.find((a) => a.slug === activeSlug) ?? phase1Activities[0];
@@ -29,7 +31,7 @@ export function ExploreAdventuresSection() {
               </span>
               <span className="inline-flex items-center gap-1.5 border border-orange/45 bg-charcoal px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-orange">
                 <AlertTriangle className="h-3 w-3 animate-pulse" />
-                Coming Soon · Under Construction
+                {opening.badgeLabel}
               </span>
             </div>
             <SplitTextReveal
@@ -41,14 +43,15 @@ export function ExploreAdventuresSection() {
           <div className="max-w-md space-y-2.5 lg:text-right">
             <p className="text-xs leading-relaxed text-olive/80 sm:text-sm">
               Play team paintball across wooden cover or test your focus at target shooting,
-              archery, and bowling-machine cricket — launching soon in Palghar.
+              archery, and bowling-machine cricket —{" "}
+              {opening.isOpen ? "now open in Palghar." : `opening ${opening.dateLabel} in Palghar.`}
             </p>
             <div className="flex flex-wrap items-center gap-4 lg:justify-end">
               <button
                 type="button"
                 onClick={() =>
                   openComingSoon({
-                    activity: "All Coming Soon Arenas",
+                    activity: "All Arenas & Café",
                     source: "explore_adventures_header",
                   })
                 }
@@ -207,7 +210,7 @@ export function ExploreAdventuresSection() {
               />
               <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 border border-orange/50 bg-charcoal/85 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-orange">
                 <AlertTriangle className="h-3 w-3 animate-pulse" />
-                Coming Soon
+                {opening.isOpen ? "Now Open" : `Opening ${opening.shortLabel}`}
               </div>
               <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 xl:p-6">
                 <div>

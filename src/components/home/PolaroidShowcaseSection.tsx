@@ -2,6 +2,7 @@
 
 import React from "react";
 import PolaroidLineCarousel, { type Slide } from "@/components/ui/polaroid-line-carousel";
+import { useOpeningStatus } from "@/components/ui/OpeningStatus";
 
 const polaroidSlides: Slide[] = [
   {
@@ -43,11 +44,14 @@ const polaroidSlides: Slide[] = [
 ];
 
 export function PolaroidShowcaseSection() {
+  const opening = useOpeningStatus();
+  const statusLabel = opening.isOpen ? "Now Open" : `Opening ${opening.shortLabel}`;
+
   return (
     <section aria-label="Shambhala Snapshot Line" className="relative border-t border-olive/15 bg-ivory">
       <div className="pointer-events-none absolute inset-x-0 top-6 z-10 flex justify-center px-4">
-        <span className="border border-olive/25 bg-ivory/90 px-4 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-orange backdrop-blur-sm">
-          Coming Soon
+        <span className="border border-olive/25 bg-ivory/90 px-4 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-orange">
+          {statusLabel}
         </span>
       </div>
       <PolaroidLineCarousel
@@ -56,7 +60,7 @@ export function PolaroidShowcaseSection() {
         background="#F8F6EF"
         ink="#0B0B0B"
         string="#8a7f72"
-        overlayLabel="Coming Soon"
+        overlayLabel={statusLabel}
         className="sh-topo-light"
         ariaLabel="Shambhala Adventures polaroid line carousel"
       />

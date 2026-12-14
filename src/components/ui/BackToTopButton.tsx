@@ -31,7 +31,7 @@ export function BackToTopButton() {
       onClick={scrollToTop}
       aria-label="Go to top"
       title="Go to top"
-      className={`fixed right-4 bottom-20 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-sand/35 bg-charcoal/90 text-ivory shadow-[0_10px_28px_rgba(0,0,0,0.4)] transition-all duration-200 hover:border-orange hover:bg-orange hover:text-charcoal sm:right-7 sm:bottom-24 cursor-pointer ${
+      className={`fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 flex h-11 w-11 items-center justify-center rounded-full border border-sand/35 bg-charcoal/90 text-ivory shadow-[0_10px_28px_rgba(0,0,0,0.4)] transition-all duration-200 hover:border-orange hover:bg-orange hover:text-charcoal sm:right-7 sm:bottom-24 cursor-pointer ${
         visible
           ? "translate-y-0 opacity-100 pointer-events-auto"
           : "translate-y-3 opacity-0 pointer-events-none"

@@ -308,17 +308,25 @@ export default function FuzzyGazeFooter({
     const pointer = { x: 0, y: 0, at: -1e9 }
     let wander = { x: 0, y: 0, until: 0 }
     let blinkStart = performance.now() + 1400 + Math.random() * 2200
-    let onScreen = true
+    let onScreen = false
     let raf = 0
     let last = performance.now()
+    let box = art.getBoundingClientRect()
+    const syncBox = () => {
+      box = art.getBoundingClientRect()
+    }
+    const ro = new ResizeObserver(syncBox)
+    ro.observe(art)
 
     const onMove = (e: PointerEvent) => {
+      if (!onScreen) return
       pointer.x = e.clientX
       pointer.y = e.clientY
       pointer.at = performance.now()
     }
     const wake = () => {
       if (onScreen && !document.hidden && !raf) {
+        syncBox()
         last = performance.now()
         raf = requestAnimationFrame(frame)
       }
@@ -328,7 +336,6 @@ export default function FuzzyGazeFooter({
       if (!onScreen || document.hidden) return
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
-      const box = art!.getBoundingClientRect()
       const idle = now - pointer.at > 2600
       if (idle && now > wander.until) {
         wander = {
@@ -373,13 +380,15 @@ export default function FuzzyGazeFooter({
       wake()
     })
     io.observe(root)
+    window.addEventListener("scroll", syncBox, { passive: true })
     window.addEventListener("pointermove", onMove, { passive: true })
     window.addEventListener("pointerdown", onMove, { passive: true })
     document.addEventListener("visibilitychange", wake)
-    wake()
     return () => {
       cancelAnimationFrame(raf)
+      ro.disconnect()
       io.disconnect()
+      window.removeEventListener("scroll", syncBox)
       window.removeEventListener("pointermove", onMove)
       window.removeEventListener("pointerdown", onMove)
       document.removeEventListener("visibilitychange", wake)
@@ -453,10 +462,11 @@ export default function FuzzyGazeFooter({
     const ctx = canvas.getContext("2d")
     if (!ctx) return
 
+    const isCoarse = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches
     let width = 0
     let height = 0
     let dpr = 1
-    let onScreen = true
+    let onScreen = false
     let raf = 0
     let last = performance.now()
 
@@ -483,11 +493,13 @@ export default function FuzzyGazeFooter({
       const rect = root.getBoundingClientRect()
       width = Math.max(1, rect.width)
       height = Math.max(1, rect.height)
-      dpr = Math.min(2, window.devicePixelRatio || 1)
+      dpr = isCoarse ? 1 : Math.min(1.5, window.devicePixelRatio || 1)
       canvas.width = Math.round(width * dpr)
       canvas.height = Math.round(height * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      const count = Math.min(170, Math.max(65, Math.floor(width / 8.5)))
+      const count = isCoarse
+        ? Math.min(45, Math.max(24, Math.floor(width / 12)))
+        : Math.min(100, Math.max(50, Math.floor(width / 11)))
       drops = Array.from({ length: count }, () => makeDrop(true))
     }
 
@@ -560,7 +572,6 @@ export default function FuzzyGazeFooter({
     })
     io.observe(root)
     document.addEventListener("visibilitychange", wake)
-    wake()
 
     return () => {
       cancelAnimationFrame(raf)

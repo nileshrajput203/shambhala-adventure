@@ -2,12 +2,12 @@
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { ReactLenis, type LenisRef } from "lenis/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 const subscribeReducedMotion = (callback: () => void) => {
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -46,9 +46,7 @@ export function useIsMobileOrCoarse(): boolean {
 }
 
 export function SmoothScrolling({ children }: { children: React.ReactNode }) {
-  const lenisRef = useRef<LenisRef>(null);
   const reducedMotion = usePrefersReducedMotion();
-  const isMobileOrCoarse = useIsMobileOrCoarse();
   const pathname = usePathname();
 
   useEffect(() => {
@@ -56,7 +54,6 @@ export function SmoothScrolling({ children }: { children: React.ReactNode }) {
     if (window.location.hash) return;
 
     const scrollTop = () => {
-      lenisRef.current?.lenis?.scrollTo(0, { immediate: true, force: true });
       window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
     };
 
@@ -69,44 +66,7 @@ export function SmoothScrolling({ children }: { children: React.ReactNode }) {
     return () => window.cancelAnimationFrame(rafId);
   }, [pathname, reducedMotion]);
 
-  useEffect(() => {
-    if (reducedMotion || isMobileOrCoarse) return;
-
-    const update = (time: number) => {
-      lenisRef.current?.lenis?.raf(time * 1000);
-    };
-
-    gsap.ticker.add(update);
-    gsap.ticker.lagSmoothing(0);
-
-    const refreshId = window.setTimeout(() => {
-      ScrollTrigger.refresh();
-    }, 120);
-
-    return () => {
-      window.clearTimeout(refreshId);
-      gsap.ticker.remove(update);
-    };
-  }, [reducedMotion, isMobileOrCoarse]);
-
-  if (reducedMotion || isMobileOrCoarse) {
-    return <>{children}</>;
-  }
-
-  return (
-    <ReactLenis
-      root
-      ref={lenisRef}
-      autoRaf={false}
-      options={{
-        lerp: 0.09,
-        duration: 1.25,
-        syncTouch: false,
-      }}
-    >
-      {children}
-    </ReactLenis>
-  );
+  return <>{children}</>;
 }
 
 interface SplitTextRevealProps {
@@ -174,7 +134,7 @@ export function SplitTextReveal({
             key={`${word}-${index}`}
             className="inline-block overflow-hidden align-top mr-[0.24em] last:mr-0"
           >
-            <span data-split-word className="inline-block will-change-transform">
+            <span data-split-word className="inline-block">
               {word}
             </span>
           </span>
@@ -341,31 +301,40 @@ export function CustomCursor() {
   const cursorRef = useRef<HTMLDivElement>(null);
   const [label, setLabel] = useState<string | null>(null);
   const reducedMotion = usePrefersReducedMotion();
+  const isMobileOrCoarse = useIsMobileOrCoarse();
 
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || isMobileOrCoarse) return;
     if (!window.matchMedia("(pointer: fine)").matches) return;
 
     const el = cursorRef.current;
     if (!el) return;
 
-    const xTo = gsap.quickTo(el, "x", { duration: 0.28, ease: "power3.out" });
-    const yTo = gsap.quickTo(el, "y", { duration: 0.28, ease: "power3.out" });
+    const xTo = gsap.quickTo(el, "x", { duration: 0.22, ease: "power3.out" });
+    const yTo = gsap.quickTo(el, "y", { duration: 0.22, ease: "power3.out" });
+    let lastTarget: EventTarget | null = null;
+    let lastLabel: string | null = null;
 
     const onMove = (e: MouseEvent) => {
       xTo(e.clientX);
       yTo(e.clientY);
 
-      const target = (e.target as HTMLElement | null)?.closest("[data-cursor]");
-      const cursorText = target?.getAttribute("data-cursor") ?? null;
-      setLabel(cursorText);
+      if (e.target !== lastTarget) {
+        lastTarget = e.target;
+        const target = (e.target as HTMLElement | null)?.closest("[data-cursor]");
+        const cursorText = target?.getAttribute("data-cursor") ?? null;
+        if (cursorText !== lastLabel) {
+          lastLabel = cursorText;
+          setLabel(cursorText);
+        }
+      }
     };
 
     window.addEventListener("mousemove", onMove, { passive: true });
     return () => window.removeEventListener("mousemove", onMove);
-  }, [reducedMotion]);
+  }, [reducedMotion, isMobileOrCoarse]);
 
-  if (reducedMotion) return null;
+  if (reducedMotion || isMobileOrCoarse) return null;
 
   return (
     <div

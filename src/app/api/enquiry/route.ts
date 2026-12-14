@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { getOpeningState } from "@/config/site";
+import { checkRateLimit, getClientIp, isSameOriginRequest } from "@/lib/rate-limit";
 
 interface EnquiryPayload {
   fullName: string;
@@ -14,6 +16,18 @@ interface EnquiryPayload {
 
 export async function POST(request: Request) {
   try {
+    if (!isSameOriginRequest(request)) {
+      return NextResponse.json({ ok: false, error: "Forbidden origin." }, { status: 403 });
+    }
+    const ip = getClientIp(request);
+    const rl = await checkRateLimit(`rl:enquiry:${ip}`, 10, 60);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { ok: false, error: "Too many enquiries. Please wait a moment and try again." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+      );
+    }
+
     const body = (await request.json()) as Partial<EnquiryPayload>;
 
     // Spam honeypot check
@@ -33,6 +47,7 @@ export async function POST(request: Request) {
     const activities = Array.isArray(body.activities) ? body.activities : [];
     const message = body.message?.trim() ?? "";
 
+    const opening = getOpeningState();
     const errors: Record<string, string> = {};
     if (fullName.length < 2) {
       errors.fullName = "Please enter your full name.";
@@ -45,6 +60,10 @@ export async function POST(request: Request) {
     }
     if (!visitDate) {
       errors.visitDate = "Please select a preferred visit date.";
+    } else if (visitDate < opening.minBookableDate) {
+      errors.visitDate = opening.isOpen
+        ? "Please choose today or a future visit date."
+        : `Bookings open from ${opening.dateLabel} onwards.`;
     }
     if (!Number.isFinite(visitors) || visitors < 1 || visitors > 500) {
       errors.visitors = "Please enter a valid number of visitors (1–500).";

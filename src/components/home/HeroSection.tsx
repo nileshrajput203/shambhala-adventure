@@ -63,16 +63,16 @@ export function HeroSection() {
         <AutoPlayVideo
           src={heroVideoConfig.src}
           poster={heroVideoConfig.poster}
-          preload="auto"
+          preload="metadata"
           ariaLabel="Shambhala Adventures outdoor arenas preview"
           className="h-full w-full object-cover object-center"
         />
       </div>
 
-      {/* Subtle film grain texture over hero */}
+      {/* Subtle dot texture over hero (avoids full-viewport SVG turbulence over video) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[1] sh-noise"
+        className="pointer-events-none absolute inset-0 z-[1] sh-grain opacity-40"
       />
     </section>
   );

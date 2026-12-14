@@ -5,6 +5,7 @@ import { getPhoneHref, siteConfig } from "@/config/site";
 import { PageHero } from "@/components/layout/PageHero";
 import { EnquiryForm } from "@/components/contact/EnquiryForm";
 import { VisitActionButtons } from "@/components/ui/VisitActionButtons";
+import { OpeningStatusBadge } from "@/components/ui/OpeningStatus";
 
 export const metadata = buildPageMetadata({
   title: "Plan Your Visit & Booking Enquiry | Shambhala Adventures Palghar",
@@ -46,9 +47,12 @@ export default function ContactPage() {
           <aside className="lg:col-span-5 space-y-6">
             <div className="border border-olive/15 bg-white p-7 sm:p-8 space-y-6 shadow-sm">
               <div>
-                <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-orange">
-                  Direct Channels
-                </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-orange">
+                    Direct Channels
+                  </span>
+                  <OpeningStatusBadge tone="light" showCountdown />
+                </div>
                 <h2 className="mt-2 font-display text-3xl font-extrabold uppercase text-charcoal">
                   Reach Shambhala Adventures
                 </h2>

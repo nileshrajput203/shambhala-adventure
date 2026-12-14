@@ -14,6 +14,7 @@ import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { phase1Activities } from "@/config/activities";
 import { getWhatsAppUrl } from "@/config/site";
 import { usePrefersReducedMotion } from "@/components/motion/GsapEngine";
+import { useOpeningStatus } from "@/components/ui/OpeningStatus";
 
 export interface ComingSoonOptions {
   activity?: string;
@@ -100,16 +101,17 @@ function playCinematicCautionSound() {
 }
 
 const activityOptions = [
-  "All Coming Soon Arenas",
+  "All Arenas & Café",
   ...phase1Activities.map((a) => a.name),
   "Café & Garden",
 ];
 
 export function ComingSoonModalProvider({ children }: { children: React.ReactNode }) {
+  const opening = useOpeningStatus();
   const [isOpen, setIsOpen] = useState(false);
   const [blinkKey, setBlinkKey] = useState(0);
   const [triggerSource, setTriggerSource] = useState("website");
-  const [activity, setActivity] = useState("All Coming Soon Arenas");
+  const [activity, setActivity] = useState("All Arenas & Café");
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -124,7 +126,7 @@ export function ComingSoonModalProvider({ children }: { children: React.ReactNod
 
   const openComingSoon = useCallback(
     (options?: ComingSoonOptions) => {
-      const nextActivity = options?.activity?.trim() || "All Coming Soon Arenas";
+      const nextActivity = options?.activity?.trim() || "All Arenas & Café";
       const nextSource = options?.source?.trim() || "enquire_now";
 
       setActivity(nextActivity);
@@ -206,7 +208,9 @@ export function ComingSoonModalProvider({ children }: { children: React.ReactNod
     setSubmitting(true);
 
     const waMessage = [
-      `Hi Shambhala Adventures! Please notify me as soon as ${activity} opens.`,
+      opening.isOpen
+        ? `Hi Shambhala Adventures! I would like to book / enquire about ${activity}.`
+        : `Hi Shambhala Adventures! I would like to pre-book / enquire about ${activity} for your ${opening.dateLabel} opening.`,
       `Name: ${fullName.trim()}`,
       `Phone / WhatsApp: ${phone.trim()}`,
       email.trim() ? `Email: ${email.trim()}` : null,
@@ -255,9 +259,13 @@ export function ComingSoonModalProvider({ children }: { children: React.ReactNod
   };
 
   const whatsAppNotifyUrl = getWhatsAppUrl(
-    `Hi Shambhala Adventures! Please notify me as soon as ${activity} opens.${
-      fullName ? ` Name: ${fullName}` : ""
-    }${phone ? ` Phone: ${phone}` : ""}`
+    opening.isOpen
+      ? `Hi Shambhala Adventures! I would like to book ${activity}.${
+          fullName ? ` Name: ${fullName}` : ""
+        }${phone ? ` Phone: ${phone}` : ""}`
+      : `Hi Shambhala Adventures! Please keep me updated for ${activity} (${opening.dateLabel} opening).${
+          fullName ? ` Name: ${fullName}` : ""
+        }${phone ? ` Phone: ${phone}` : ""}`
   );
 
   return (
@@ -298,7 +306,13 @@ export function ComingSoonModalProvider({ children }: { children: React.ReactNod
               <div className="flex items-center justify-between gap-3 border-b border-sand/15 pb-4">
                 <span className="inline-flex items-center gap-2 border border-orange/40 bg-orange/15 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-orange">
                   <AlertTriangle className="h-3.5 w-3.5 animate-pulse" />
-                  Under Construction · Coming Fast
+                  {opening.isOpen
+                    ? "Now Open · Palghar Grounds"
+                    : `${opening.badgeLabel}${
+                        opening.daysRemaining > 0
+                          ? ` · ${opening.daysRemaining} ${opening.daysRemaining === 1 ? "Day" : "Days"} Left`
+                          : ""
+                      }`}
                 </span>
 
                 <button
@@ -325,7 +339,9 @@ export function ComingSoonModalProvider({ children }: { children: React.ReactNod
                   <p className="mx-auto max-w-md text-sm leading-relaxed text-ivory/80">
                     Thank you, <strong className="text-ivory">{fullName}</strong>! We&apos;ve
                     saved your details for <strong className="text-orange">{activity}</strong>{" "}
-                    and will notify you first as soon as doors open in Palghar.
+                    {opening.isOpen
+                      ? "and our Palghar team will confirm your slot shortly."
+                      : `ahead of our ${opening.dateLabel} opening in Palghar.`}
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                     {whatsAppNotifyUrl && (
@@ -360,11 +376,14 @@ export function ComingSoonModalProvider({ children }: { children: React.ReactNod
                         id="coming-soon-title"
                         className="font-display text-2xl font-extrabold uppercase leading-none text-ivory sm:text-3xl"
                       >
-                        These Are Actually Coming Soon!
+                        {opening.isOpen
+                          ? "Doors Are Open — Book Your Slot!"
+                          : `Opening ${opening.dateLabel}!`}
                       </h2>
                       <p className="mt-2 text-xs leading-relaxed text-ivory/75 sm:text-sm">
-                        The grounds &amp; arenas are in construction and coming fast. Drop your
-                        contact below — we&apos;ll notify you immediately when bookings go live.
+                        {opening.isOpen
+                          ? "Shambhala Adventures is open in Palghar! Drop your contact below or ping us on WhatsApp to reserve your visit."
+                          : `Our Palghar grounds open on ${opening.dateLabel}. Drop your contact below for opening-day slots, group rates, and early updates.`}
                       </p>
                     </div>
                   </div>

@@ -10,6 +10,7 @@ import { mediaAssets } from "@/config/media";
 import { usePrefersReducedMotion } from "@/components/motion/GsapEngine";
 import { OutdoorExperiencesLettraTitle } from "@/components/home/OutdoorExperiencesLettraTitle";
 import { useComingSoonModal } from "@/components/ui/ComingSoonModalContext";
+import { useOpeningStatus } from "@/components/ui/OpeningStatus";
 
 interface ExperienceSlide {
   id: string;
@@ -24,7 +25,7 @@ const experienceSlides: ExperienceSlide[] = [
   {
     id: "paintball",
     label: "Paintball",
-    sarcasticPitch: "Blurred on purpose. Show up, take a hit—maybe you'll earn a spot in this frame.",
+    sarcasticPitch: "5v5 tactical paintball through wooden bunkers — bring your squad and hold the line.",
     src: "/images/paintball-poster.jpg",
     alt: mediaAssets.paintballArena.alt,
     href: "/adventures/paintball",
@@ -32,7 +33,7 @@ const experienceSlides: ExperienceSlide[] = [
   {
     id: "target-shooting",
     label: "Target Shooting",
-    sarcasticPitch: "No spoilers behind this blur. Pull the trigger in person if you think you make the cut.",
+    sarcasticPitch: "Step up to the range, steady your breath, and test your precision under supervision.",
     src: "/images/target-shooting-poster.jpg",
     alt: mediaAssets.targetShooting.alt,
     href: "/adventures/target-shooting",
@@ -40,7 +41,7 @@ const experienceSlides: ExperienceSlide[] = [
   {
     id: "archery",
     label: "Archery",
-    sarcasticPitch: "Stop squinting at the blur. Step up to the line and prove you belong in this shot.",
+    sarcasticPitch: "Draw, aim, and release open-air arrows beneath the Palghar tree canopy.",
     src: "/images/archery-poster.jpg",
     alt: mediaAssets.archeryRange.alt,
     href: "/adventures/archery",
@@ -48,16 +49,16 @@ const experienceSlides: ExperienceSlide[] = [
   {
     id: "cricket",
     label: "Cricket Net",
-    sarcasticPitch: "Nothing to see here yet. Pad up in person and see if you even survive this frame.",
-    src: "/images/cricket-poster.png",
+    sarcasticPitch: "Pad up inside the enclosed net and face consistent pace from the bowling machine.",
+    src: "/images/cricket-poster.jpg",
     alt: mediaAssets.cricketPractice.alt,
     href: "/adventures/cricket",
   },
   {
     id: "cafe-garden",
     label: "Café & Garden",
-    sarcasticPitch: "Yes, we hid the view. Show up first—only the bold ones make it onto this wall.",
-    src: "/images/cafe-garden-poster.png",
+    sarcasticPitch: "Cool off under shaded trees with cold drinks, snacks, and relaxed lawn seating.",
+    src: "/images/cafe-garden-poster.jpg",
     alt: mediaAssets.cafeGarden.alt,
     href: "/cafe-garden",
   },
@@ -75,6 +76,7 @@ const HOVER_PX_PER_SEC = 14;
 export function ExperienceShowcaseSection() {
   const [activeIndex, setActiveIndex] = useState(0);
   const { openComingSoon } = useComingSoonModal();
+  const opening = useOpeningStatus();
   const reducedMotion = usePrefersReducedMotion();
 
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -128,7 +130,7 @@ export function ExperienceShowcaseSection() {
 
     const tick = (now: number) => {
       rafId = 0;
-      if (!inView) return;
+      if (!inView || document.hidden) return;
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
@@ -180,7 +182,7 @@ export function ExperienceShowcaseSection() {
     const io = new IntersectionObserver(
       ([entry]) => {
         inView = entry.isIntersecting;
-        if (inView && !rafId) {
+        if (inView && !document.hidden && !rafId) {
           lastTime = performance.now();
           rafId = window.requestAnimationFrame(tick);
         }
@@ -188,6 +190,14 @@ export function ExperienceShowcaseSection() {
       { rootMargin: "120px" }
     );
     io.observe(viewport);
+
+    const onVisibility = () => {
+      if (!document.hidden && inView && !rafId) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
 
     // Position initial frame immediately
     const { slideW, viewportW, loopW } = metricsRef.current;
@@ -200,6 +210,7 @@ export function ExperienceShowcaseSection() {
       window.cancelAnimationFrame(rafId);
       io.disconnect();
       ro.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [reducedMotion, total]);
 
@@ -431,17 +442,19 @@ export function ExperienceShowcaseSection() {
                   alt={slide.alt}
                   fill
                   sizes="(max-width: 640px) 84vw, 72vw"
-                  className="object-cover blur-[5px] scale-105 md:blur-md"
+                  className="object-cover opacity-35 scale-105"
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-charcoal/55 bg-gradient-to-t from-charcoal/90 via-charcoal/40 to-charcoal/35 md:bg-charcoal/45 md:backdrop-blur-sm"
+                  className="absolute inset-0 bg-charcoal/55 bg-gradient-to-t from-charcoal/95 via-charcoal/65 to-charcoal/55"
                 />
 
                 {/* Centered Editorial Staging Typography (No Box Background) */}
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-12 pb-14 text-center sm:px-6 sm:pb-14">
                   <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-orange drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)] sm:text-xs sm:tracking-[0.26em]">
-                    &ldquo;Coming Soon,&rdquo; &middot; Still In Staging
+                    {opening.isOpen
+                      ? "Now Open · Palghar Grounds"
+                      : `Opening ${opening.dateLabel} · Palghar`}
                   </span>
                   <p className="mt-2.5 max-w-2xl font-display text-2xl font-extrabold uppercase leading-[0.98] tracking-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.6)] sm:text-5xl lg:text-[3.5rem]">
                     {slide.sarcasticPitch}
@@ -470,7 +483,7 @@ export function ExperienceShowcaseSection() {
                     <Link
                       href={slide.href}
                       aria-label={`Explore ${slide.label}`}
-                      className="hidden sm:inline-flex h-9 w-9 items-center justify-center border border-ivory/35 bg-charcoal/65 text-ivory backdrop-blur-sm transition-colors hover:border-orange hover:text-orange"
+                      className="hidden sm:inline-flex h-9 w-9 items-center justify-center border border-ivory/35 bg-charcoal/80 text-ivory transition-colors hover:border-orange hover:text-orange"
                     >
                       <ArrowUpRight className="h-4 w-4" />
                     </Link>

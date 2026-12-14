@@ -7,6 +7,7 @@ import { reelsCollection } from "@/config/media";
 import { SplitTextReveal, usePrefersReducedMotion } from "@/components/motion/GsapEngine";
 import { useComingSoonModal } from "@/components/ui/ComingSoonModalContext";
 import { AutoPlayVideo } from "@/components/ui/AutoPlayVideo";
+import { useOpeningStatus } from "@/components/ui/OpeningStatus";
 
 const DISPLAY_REELS = reelsCollection.slice(0, 5);
 
@@ -14,6 +15,7 @@ export function AdventureReelsSection() {
   const [unmutedId, setUnmutedId] = useState<string | null>(null);
   const reducedMotion = usePrefersReducedMotion();
   const { openComingSoon } = useComingSoonModal();
+  const opening = useOpeningStatus();
 
   return (
     <section
@@ -65,9 +67,10 @@ export function AdventureReelsSection() {
                 >
                   <AutoPlayVideo
                     src={reel.videoSrc}
+                    poster={reel.poster}
                     autoPlay={!reducedMotion}
                     muted={isMuted}
-                    preload="metadata"
+                    preload="none"
                     ariaLabel={reel.title}
                     className="h-full w-full object-cover"
                   />
@@ -76,7 +79,7 @@ export function AdventureReelsSection() {
                     type="button"
                     onClick={() => setUnmutedId(isMuted ? reel.id : null)}
                     aria-label={isMuted ? "Unmute video" : "Mute video"}
-                    className="absolute right-3 bottom-3 flex h-8 w-8 items-center justify-center rounded-full bg-charcoal/70 text-ivory backdrop-blur-sm transition-colors hover:bg-orange hover:text-charcoal cursor-pointer"
+                    className="absolute right-3 bottom-3 flex h-8 w-8 items-center justify-center rounded-full bg-charcoal/85 text-ivory transition-colors hover:bg-orange hover:text-charcoal cursor-pointer"
                   >
                     {isMuted ? (
                       <VolumeX className="h-3.5 w-3.5" />
@@ -105,29 +108,21 @@ export function AdventureReelsSection() {
                     : "shadow-lg"
                 }`}
               >
-                {/* Ambient refracted colour blobs behind glass pane (desktop GPU only) */}
+                {/* Ambient radial colour glow (zero runtime blur filter cost) */}
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute -top-10 hidden md:block ${
-                    idx % 2 === 0 ? "-left-10" : "-right-10"
-                  } h-40 w-40 rounded-full bg-orange/25 blur-3xl transition-transform duration-700 group-hover:scale-125`}
-                />
-                <div
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute -bottom-12 hidden md:block ${
-                    idx % 2 === 0 ? "-right-8" : "-left-8"
-                  } h-44 w-44 rounded-full bg-olive/70 blur-3xl`}
-                />
-
-                {/* Frosted glass blur layer */}
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-ivory/[0.06] bg-gradient-to-br from-ivory/[0.12] via-ivory/[0.03] to-transparent backdrop-blur-md md:backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
+                  className="pointer-events-none absolute inset-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
+                  style={{
+                    background:
+                      idx % 2 === 0
+                        ? "radial-gradient(circle at 12% 8%, rgba(245,124,0,0.22), transparent 52%), radial-gradient(circle at 88% 92%, rgba(31,42,31,0.65), transparent 58%), linear-gradient(135deg, rgba(248,246,239,0.11), rgba(248,246,239,0.02))"
+                        : "radial-gradient(circle at 88% 8%, rgba(245,124,0,0.22), transparent 52%), radial-gradient(circle at 12% 92%, rgba(31,42,31,0.65), transparent 58%), linear-gradient(135deg, rgba(248,246,239,0.11), rgba(248,246,239,0.02))",
+                  }}
                 />
 
                 <div className="relative z-10 flex h-full flex-col items-center justify-center p-4">
-                  <span className="border border-ivory/25 bg-ivory/10 px-4 py-2 font-display text-xl font-extrabold uppercase tracking-[0.08em] text-ivory backdrop-blur-md transition-colors group-hover:border-orange/60 group-hover:text-orange sm:text-2xl">
-                    Coming Soon
+                  <span className="border border-ivory/25 bg-charcoal/75 px-4 py-2 font-display text-xl font-extrabold uppercase tracking-[0.08em] text-ivory transition-colors group-hover:border-orange/60 group-hover:text-orange sm:text-2xl">
+                    {opening.isOpen ? "Dropping Soon" : `Opening ${opening.shortLabel}`}
                   </span>
                 </div>
               </button>

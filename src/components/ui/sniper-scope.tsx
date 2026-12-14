@@ -11,11 +11,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Crosshair, Lock, Unlock } from "lucide-react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-gsap.registerPlugin(ScrollTrigger);
+import { Crosshair, Lock, Trophy, Unlock, X } from "lucide-react";
+import { cleanDisplayName, isVulgarName, maskIfVulgar } from "@/lib/profanity";
+import type { LeaderboardEntry } from "@/app/api/leaderboard/route";
 
 type RGB = [number, number, number];
 type Pt = [number, number];
@@ -1414,58 +1412,21 @@ export type SniperScopeProps = {
   children?: ReactNode;
 };
 
-function PogoTvEmblem({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 132 68"
-      fill="none"
-      aria-label="Cartoon kids TV channel emblem"
-      className={className}
-    >
-      <path
-        d="M52 16 L38 4 M68 16 L84 4"
-        stroke="#F57C00"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <circle cx="37" cy="4" r="3" fill="#FF4D6D" />
-      <circle cx="85" cy="4" r="3" fill="#38BDF8" />
-      <rect
-        x="4"
-        y="15"
-        width="124"
-        height="49"
-        rx="13"
-        fill="#FFD60A"
-        stroke="#0B0B0B"
-        strokeWidth="3"
-      />
-      <rect
-        x="11"
-        y="21"
-        width="94"
-        height="37"
-        rx="8"
-        fill="#FFFFFF"
-        stroke="#0B0B0B"
-        strokeWidth="2"
-      />
-      <circle cx="116" cy="32" r="4.2" fill="#FF4D6D" stroke="#0B0B0B" strokeWidth="1.5" />
-      <circle cx="116" cy="46" r="4.2" fill="#38BDF8" stroke="#0B0B0B" strokeWidth="1.5" />
-      <text
-        x="58"
-        y="46.5"
-        textAnchor="middle"
-        fill="#0B0B0B"
-        fontFamily="'Arial Black', 'Trebuchet MS', sans-serif"
-        fontWeight="900"
-        fontSize="21"
-        letterSpacing="1"
-      >
-        POGO
-      </text>
-    </svg>
-  );
+const LOCAL_BOARD_KEY = "shambhala_sniper_top10_v1";
+
+function mergeTop10(list: LeaderboardEntry[]): LeaderboardEntry[] {
+  const byId = new Map<string, LeaderboardEntry>();
+  for (const item of list) {
+    if (!item || typeof item.id !== "string" || typeof item.timeSec !== "number") continue;
+    byId.set(item.id, {
+      ...item,
+      name: maskIfVulgar(item.name),
+      timeSec: Number(item.timeSec.toFixed(2)),
+    });
+  }
+  return Array.from(byId.values())
+    .sort((a, b) => a.timeSec - b.timeSec)
+    .slice(0, 10);
 }
 
 export function SniperScope({
@@ -1483,100 +1444,193 @@ export function SniperScope({
   const fireCtrlRef = useRef<() => void>(() => {});
   const [mobileAimLocked, setMobileAimLocked] = useState(false);
   const mobileAimLockedRef = useRef(false);
-  const hasStoppedRef = useRef(false);
-  const caughtGestureRef = useRef(false);
-  const lastWheelRef = useRef(0);
-  const maxStopUntilRef = useRef(0);
   const [left, setLeft] = useState(SPECS.length);
   const [leaving, setLeaving] = useState(false);
-  const [prankBanner, setPrankBanner] = useState<{
-    type: "pranked" | "slow";
+  const [roundResult, setRoundResult] = useState<{
     seconds: string;
+    timeSec: number;
   } | null>(null);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [showNameCheckbox, setShowNameCheckbox] = useState(true);
+  const [playerName, setPlayerName] = useState("");
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [submittingScore, setSubmittingScore] = useState(false);
+  const [savedFeedback, setSavedFeedback] = useState<string | null>(null);
+  const [showMobileBoard, setShowMobileBoard] = useState(false);
+  const modalOpenRef = useRef(false);
   const challengeStartRef = useRef<number>(0);
   const timerRef = useRef<HTMLSpanElement>(null);
 
-  // Stop once on first downward entry; second scroll gesture or upward scroll passes straight through
   useEffect(() => {
-    const el = sectionRef.current;
-    if (!el) return;
+    modalOpenRef.current = Boolean(roundResult || showMobileBoard);
+  }, [roundResult, showMobileBoard]);
 
-    const st = ScrollTrigger.create({
-      trigger: el,
-      start: "top 16%",
-      end: "bottom top",
-      onEnter: (self) => {
-        if (hasStoppedRef.current || self.direction !== 1) return;
-        hasStoppedRef.current = true;
-        caughtGestureRef.current = true;
-        const now = performance.now();
-        lastWheelRef.current = now;
-        maxStopUntilRef.current = now + 1100;
-      },
-    });
+  useEffect(() => {
+    let active = true;
+    const loadBoard = async () => {
+      let localCached: LeaderboardEntry[] = [];
+      try {
+        const raw = window.localStorage.getItem(LOCAL_BOARD_KEY);
+        if (raw) localCached = JSON.parse(raw) as LeaderboardEntry[];
+      } catch {
+        localCached = [];
+      }
 
-    const onWheelCatch = (e: WheelEvent) => {
-      if (!caughtGestureRef.current) return;
-      if (e.altKey || e.ctrlKey || e.deltaY <= 0) {
-        caughtGestureRef.current = false;
-        return;
+      try {
+        const res = await fetch("/api/leaderboard", { cache: "no-store" });
+        if (!res.ok) {
+          if (active && localCached.length > 0) setLeaderboard(mergeTop10(localCached));
+          return;
+        }
+        const data = (await res.json()) as {
+          ok?: boolean;
+          storage?: "redis" | "local" | "memory";
+          entries?: LeaderboardEntry[];
+        };
+        if (!active || !Array.isArray(data.entries)) return;
+        const merged =
+          data.storage === "memory"
+            ? mergeTop10([...data.entries, ...localCached])
+            : mergeTop10(data.entries);
+        setLeaderboard(merged);
+      } catch {
+        if (active && localCached.length > 0) setLeaderboard(mergeTop10(localCached));
       }
-      const now = performance.now();
-      // A pause > 160ms between wheel events indicates a fresh second scroll gesture -> let it pass
-      if (now - lastWheelRef.current > 160 || now > maxStopUntilRef.current) {
-        caughtGestureRef.current = false;
-        return;
-      }
-      lastWheelRef.current = now;
-      e.preventDefault();
-      e.stopPropagation();
     };
-
-    window.addEventListener("wheel", onWheelCatch, { capture: true, passive: false });
-
+    void loadBoard();
     return () => {
-      window.removeEventListener("wheel", onWheelCatch, { capture: true });
-      st.kill();
+      active = false;
     };
   }, []);
+
+  const handleSaveScore = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!roundResult || submittingScore) return;
+    setNameError(null);
+
+    const cleaned = cleanDisplayName(playerName);
+    if (showNameCheckbox) {
+      if (cleaned.length < 2) {
+        setNameError("Enter at least 2 characters, or uncheck the box to post anonymously.");
+        return;
+      }
+      if (isVulgarName(cleaned)) {
+        setNameError("Name hidden — vulgar or spaced/disguised words are not allowed.");
+        return;
+      }
+    }
+
+    setSubmittingScore(true);
+    try {
+      const res = await fetch("/api/leaderboard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: cleaned,
+          timeSec: roundResult.timeSec,
+          showName: showNameCheckbox,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        storage?: "redis" | "local" | "memory";
+        madeTop10?: boolean;
+        rank?: number | null;
+        entries?: LeaderboardEntry[];
+      };
+
+      if (!res.ok || !data.ok) {
+        setNameError(data.error ?? "Could not save score. Please try again.");
+        return;
+      }
+
+      const nextEntries = Array.isArray(data.entries) ? mergeTop10(data.entries) : leaderboard;
+      setLeaderboard(nextEntries);
+      if (data.storage === "memory") {
+        try {
+          window.localStorage.setItem(LOCAL_BOARD_KEY, JSON.stringify(nextEntries));
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+
+      setSavedFeedback(
+        data.madeTop10 && data.rank
+          ? `Saved! Ranked #${data.rank} on the Top 10 Board.`
+          : "Score checked — only the top 10 fastest clears stay on the board."
+      );
+    } catch {
+      setNameError("Network error while saving score.");
+    } finally {
+      setSubmittingScore(false);
+    }
+  };
 
   useEffect(() => {
     const root = rootRef.current!;
     const cv = canvasRef.current!;
     const ctx = ctx2d(cv);
-    const R = rng(7);
-    const fx = rng(Date.now() & 0xffff);
-    const sfx = makeSound();
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let cancelled = false;
+    let started = false;
+    let cleanupGame: (() => void) | null = null;
 
-    const bgCanvas = paintBG(R);
-    const focus = paintFocus(R);
-    const bottles: Bottle[] = SPECS.map((spec, i) => ({
-      spec,
-      x: PLACES[i][0],
-      y: PLACES[i][1],
-      ...buildBottle(spec),
-      broken: false,
-      alpha: 1,
-      tier: PLACES[i][1] < 600 ? 0 : 1,
-    }));
+    const startGame = () => {
+      if (started || cancelled) return;
+      started = true;
 
-    let vw = 0;
-    let vh = 0;
-    let dpr = 1;
-    let R0 = 0;
-    const resize = () => {
-      const r = root.getBoundingClientRect();
-      vw = r.width;
-      vh = r.height;
-      dpr = Math.min(1.5, devicePixelRatio || 1);
-      cv.width = Math.round(vw * dpr);
-      cv.height = Math.round(vh * dpr);
-      R0 = Math.min(vw, vh) * 0.46;
-    };
-    const ro = new ResizeObserver(resize);
-    ro.observe(root);
-    resize();
+      const R = rng(7);
+      const fx = rng(Date.now() & 0xffff);
+      const sfx = makeSound();
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const isCoarse = matchMedia("(max-width: 767px), (pointer: coarse)").matches;
+
+      const bgCanvas = paintBG(R);
+      const focus = paintFocus(R);
+      // Pre-bake reusable bottle shadow sprite so drawWorld never allocates radial gradients per bottle per frame
+      const bottleShadowSprite = canvas(64, 64);
+      const bsg = ctx2d(bottleShadowSprite);
+      const bsgGrad = bsg.createRadialGradient(32, 32, 0, 32, 32, 32);
+      bsgGrad.addColorStop(0, "rgba(25,15,5,0.45)");
+      bsgGrad.addColorStop(1, "rgba(25,15,5,0)");
+      bsg.fillStyle = bsgGrad;
+      bsg.fillRect(0, 0, 64, 64);
+
+      const bottles: Bottle[] = SPECS.map((spec, i) => ({
+        spec,
+        x: PLACES[i][0],
+        y: PLACES[i][1],
+        ...buildBottle(spec),
+        broken: false,
+        alpha: 1,
+        tier: PLACES[i][1] < 600 ? 0 : 1,
+      }));
+
+      let vw = 0;
+      let vh = 0;
+      let dpr = 1;
+      let R0 = 0;
+      let rootRect = root.getBoundingClientRect();
+      let cachedGlare: { ro: number; rCx: number; rCy: number; g: CanvasGradient } | null = null;
+      let cachedVignette: { x: number; y: number; ro: number; g: CanvasGradient } | null = null;
+
+      const resize = () => {
+        rootRect = root.getBoundingClientRect();
+        vw = rootRect.width;
+        vh = rootRect.height;
+        dpr = Math.min(isCoarse ? 1 : 1.5, devicePixelRatio || 1);
+        cv.width = Math.round(vw * dpr);
+        cv.height = Math.round(vh * dpr);
+        R0 = Math.min(vw, vh) * 0.46;
+        cachedGlare = null;
+        cachedVignette = null;
+      };
+      const onScrollRect = () => {
+        rootRect = root.getBoundingClientRect();
+      };
+      const ro = new ResizeObserver(resize);
+      ro.observe(root);
+      resize();
 
     let zoom = clamp(zoom0, 1, 5);
     const scale = () => (2 * R0 * zoom) / 900;
@@ -1714,7 +1768,6 @@ export function SniperScope({
       respawnAt = 0;
       challengeStartRef.current = 0;
       if (timerRef.current) timerRef.current.textContent = "";
-      setPrankBanner(null);
       shards.forEach((s) => (s.fade = true));
       bottles.forEach((b) => {
         if (!b.broken) return;
@@ -1784,9 +1837,11 @@ export function SniperScope({
         const elapsedSec = (performance.now() - challengeStartRef.current) / 1000;
         challengeStartRef.current = 0;
         if (timerRef.current) timerRef.current.textContent = `${elapsedSec.toFixed(2)}s`;
-        setPrankBanner({
-          type: elapsedSec <= 6 ? "pranked" : "slow",
+        setSavedFeedback(null);
+        setNameError(null);
+        setRoundResult({
           seconds: elapsedSec.toFixed(2),
+          timeSec: Number(elapsedSec.toFixed(2)),
         });
       }
       for (const poly of fracture(ix, iy, fx)) {
@@ -1996,7 +2051,7 @@ export function SniperScope({
     };
 
     const fire = () => {
-      if (t < nextShot || gone || open < 1) return;
+      if (modalOpenRef.current || t < nextShot || gone || open < 1) return;
       nextShot = t + 0.95;
       sfx.shot();
       pending.push({ at: t + 0.09, x: aimX, y: aimY });
@@ -2042,11 +2097,11 @@ export function SniperScope({
       }
     };
     const onMove = (e: PointerEvent) => {
+      if (!inView) return;
       if (e.pointerType === "mouse") {
-        const r = root.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) {
-          tgt.x = clamp((e.clientX - r.left) / r.width, 0, 1) * W;
-          tgt.y = clamp((e.clientY - r.top) / r.height, 0, 1) * H;
+        if (rootRect.width > 0 && rootRect.height > 0) {
+          tgt.x = clamp((e.clientX - rootRect.left) / rootRect.width, 0, 1) * W;
+          tgt.y = clamp((e.clientY - rootRect.top) / rootRect.height, 0, 1) * H;
         }
       } else if (drag && mobileAimLockedRef.current) {
         const s = scale();
@@ -2075,9 +2130,11 @@ export function SniperScope({
     const onKey = (e: KeyboardEvent) => {
       steadyHeld = e.shiftKey;
       if (
+        modalOpenRef.current ||
         e.type !== "keydown" ||
         e.target instanceof HTMLAnchorElement ||
-        e.target instanceof HTMLInputElement
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
       )
         return;
       if (!inView) return;
@@ -2267,13 +2324,7 @@ export function SniperScope({
         ctx.translate(b.x + 4, b.y + 0.5);
         ctx.scale(1, 0.18);
         const r = b.maxR * 1.5;
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-        g.addColorStop(0, "rgba(25,15,5,0.45)");
-        g.addColorStop(1, "rgba(25,15,5,0)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.drawImage(bottleShadowSprite, -r, -r, r * 2, r * 2);
         ctx.restore();
         ctx.globalAlpha = b.alpha;
         ctx.drawImage(
@@ -2394,8 +2445,6 @@ export function SniperScope({
       ctx.save();
       ctx.strokeStyle = GREEN;
       ctx.fillStyle = GREEN;
-      ctx.shadowColor = "rgba(60,255,120,0.9)";
-      ctx.shadowBlur = 7;
       ctx.lineCap = "butt";
       const line = (x0: number, y0: number, x1: number, y1: number, w: number) => {
         ctx.lineWidth = w;
@@ -2473,30 +2522,49 @@ export function SniperScope({
       }
       const ex = clamp(-velX * s * 0.05, -R0 * 0.09, R0 * 0.09);
       const ey = clamp(-velY * s * 0.05 + recoil * 0.5, -R0 * 0.12, R0 * 0.12);
-      const v = ctx.createRadialGradient(
-        rCx + ex,
-        rCy + ey,
-        Ro * 0.62,
-        rCx + ex,
-        rCy + ey,
-        Ro * 1.02
-      );
-      v.addColorStop(0, "rgba(0,0,0,0)");
-      v.addColorStop(0.55, "rgba(0,0,0,0.22)");
-      v.addColorStop(1, "rgba(0,0,0,0.96)");
-      ctx.fillStyle = v;
+      const vx = Math.round(rCx + ex);
+      const vy = Math.round(rCy + ey);
+      const roRound = Math.round(Ro);
+      if (
+        !cachedVignette ||
+        cachedVignette.x !== vx ||
+        cachedVignette.y !== vy ||
+        cachedVignette.ro !== roRound
+      ) {
+        const v = ctx.createRadialGradient(
+          vx,
+          vy,
+          Ro * 0.62,
+          vx,
+          vy,
+          Ro * 1.02
+        );
+        v.addColorStop(0, "rgba(0,0,0,0)");
+        v.addColorStop(0.55, "rgba(0,0,0,0.22)");
+        v.addColorStop(1, "rgba(0,0,0,0.96)");
+        cachedVignette = { x: vx, y: vy, ro: roRound, g: v };
+      }
+      ctx.fillStyle = cachedVignette.g;
       ctx.fillRect(rCx - Ro - 20, rCy - Ro - 20, Ro * 2 + 40, Ro * 2 + 40);
-      const glare = ctx.createRadialGradient(
-        rCx - Ro * 0.45,
-        rCy - Ro * 0.5,
-        0,
-        rCx - Ro * 0.45,
-        rCy - Ro * 0.5,
-        Ro * 0.6
-      );
-      glare.addColorStop(0, "rgba(220,240,255,0.06)");
-      glare.addColorStop(1, "rgba(220,240,255,0)");
-      ctx.fillStyle = glare;
+      if (
+        !cachedGlare ||
+        cachedGlare.ro !== roRound ||
+        cachedGlare.rCx !== rCx ||
+        cachedGlare.rCy !== rCy
+      ) {
+        const glare = ctx.createRadialGradient(
+          rCx - Ro * 0.45,
+          rCy - Ro * 0.5,
+          0,
+          rCx - Ro * 0.45,
+          rCy - Ro * 0.5,
+          Ro * 0.6
+        );
+        glare.addColorStop(0, "rgba(220,240,255,0.06)");
+        glare.addColorStop(1, "rgba(220,240,255,0)");
+        cachedGlare = { ro: roRound, rCx, rCy, g: glare };
+      }
+      ctx.fillStyle = cachedGlare.g;
       ctx.fillRect(rCx - Ro, rCy - Ro, Ro * 2, Ro * 2);
       drawReticle(rCx, rCy + recoil * 0.15, Ro);
       ctx.restore();
@@ -2516,9 +2584,15 @@ export function SniperScope({
     let raf = 0;
     let inView = false;
     let last = performance.now();
+    const wake = () => {
+      if (inView && !document.hidden && !raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
+    };
     const frame = (now: number) => {
       raf = 0;
-      if (!inView) return;
+      if (!inView || document.hidden) return;
       const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
       last = now;
       update(dt);
@@ -2529,19 +2603,21 @@ export function SniperScope({
     const io = new IntersectionObserver(
       ([entry]) => {
         inView = entry.isIntersecting;
-        if (inView && !raf) {
-          last = performance.now();
-          raf = requestAnimationFrame(frame);
+        if (inView) {
+          rootRect = root.getBoundingClientRect();
+          wake();
         }
       },
       { threshold: 0.02 }
     );
     io.observe(root);
+    window.addEventListener("scroll", onScrollRect, { passive: true });
+    document.addEventListener("visibilitychange", wake);
 
     // Paint initial static frame once so section is crisp immediately on entry
     render();
 
-    return () => {
+    cleanupGame = () => {
       cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();
@@ -2550,8 +2626,28 @@ export function SniperScope({
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       root.removeEventListener("wheel", onWheel);
+      window.removeEventListener("scroll", onScrollRect);
+      document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKey);
+    };
+    };
+
+    const preIo = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          preIo.disconnect();
+          startGame();
+        }
+      },
+      { rootMargin: "500px" }
+    );
+    preIo.observe(root);
+
+    return () => {
+      cancelled = true;
+      preIo.disconnect();
+      cleanupGame?.();
     };
   }, [homeHref, zoom0]);
 
@@ -2665,39 +2761,83 @@ export function SniperScope({
           }}
         />
 
-        {/* Desktop Unfiltered Challenge Copy Flanking the Scope Tube */}
-        <div className="pointer-events-none absolute left-6 top-1/2 hidden max-w-[240px] -translate-y-1/2 lg:block xl:left-10 xl:max-w-[295px]">
+        {/* Desktop Range Challenge & Top 10 Leaderboard Flanking the Scope Tube (xl+ so 1024px laptops stay uncrowded) */}
+        <div className="pointer-events-none absolute left-6 top-1/2 hidden max-w-[240px] -translate-y-1/2 xl:left-10 xl:block xl:max-w-[295px]">
           <span className="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-orange">
             <span className="h-1.5 w-1.5 rounded-full bg-orange" />
-            6-Second Prank Challenge · Palghar
+            Range Challenge · Palghar
           </span>
           <h2 className="mt-3 font-display text-3xl font-extrabold uppercase leading-[0.94] tracking-tight text-ivory xl:text-4xl">
-            Hit All 8 In 6s = 10% Off*
+            Clear All 8 Bottles
           </h2>
           <p className="mt-3 text-xs leading-relaxed text-ivory/75 xl:text-sm">
-            No weak character energy allowed. Clear every bottle in 6 seconds to claim your
-            &ldquo;discount&rdquo;* — or watch POGO if your hands shake.
+            Steady your aim and shatter every bottle as fast as you can. The fastest 10 rounds
+            make the live Palghar Range Leaderboard.
           </p>
           <p className="mt-2 font-mono text-[10px] leading-snug text-sand/55">
-            *Just kidding — zero real discounts, zero legal claims. Purely a prank for bragging rights.
+            Pure target practice — shoot RESET to start a fresh shelf anytime.
           </p>
         </div>
 
-        <div className="pointer-events-none absolute right-6 top-1/2 hidden max-w-[235px] -translate-y-1/2 text-right lg:block xl:right-10 xl:max-w-[285px]">
-          <p className="font-display text-2xl font-extrabold uppercase leading-[0.98] tracking-tight text-ivory xl:text-3xl">
-            No Courage? Watch
-          </p>
-          <div className="mt-2.5 flex justify-end">
-            <PogoTvEmblem className="h-12 w-auto -rotate-3 drop-shadow-[0_6px_14px_rgba(255,214,10,0.22)] xl:h-14" />
+        <div className="pointer-events-auto absolute right-6 top-1/2 hidden w-[250px] -translate-y-1/2 cursor-auto xl:right-10 xl:block xl:w-[285px]">
+          <div className="border border-sand/25 bg-[#0B0B0B]/92 p-4 shadow-[0_18px_46px_rgba(0,0,0,0.88)]">
+            <div className="flex items-center justify-between border-b border-sand/15 pb-2.5">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-orange">
+                <Trophy className="h-3.5 w-3.5" />
+                Top 10 Scores
+              </span>
+              <span className="font-mono text-[10px] text-sand/65">
+                {leaderboard.length}/10
+              </span>
+            </div>
+
+            {leaderboard.length === 0 ? (
+              <p className="py-4 text-center font-mono text-[11px] leading-relaxed text-sand/70">
+                No scores yet. Clear all 8 bottles to claim #01!
+              </p>
+            ) : (
+              <ol className="mt-3 space-y-2">
+                {leaderboard.map((entry, idx) => {
+                  const safeName = maskIfVulgar(entry.name);
+                  const isHidden = safeName === "Hidden";
+                  return (
+                    <li
+                      key={entry.id}
+                      className={`flex items-center justify-between gap-3 px-2.5 py-1.5 text-xs shadow-[0_4px_12px_rgba(0,0,0,0.45)] ${
+                        idx === 0
+                          ? "border border-orange/40 bg-orange/12 text-ivory"
+                          : "border border-sand/10 bg-white/[0.03] text-ivory/85"
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className={`font-mono text-[10px] font-bold ${
+                            idx === 0 ? "text-orange" : "text-sand/70"
+                          }`}
+                        >
+                          #{String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <span
+                          className={`truncate font-medium tracking-wide drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)] ${
+                            isHidden ? "italic text-sand/45" : ""
+                          }`}
+                        >
+                          {safeName}
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-mono text-[11px] font-bold tabular-nums text-orange">
+                        {entry.timeSec.toFixed(2)}s
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
           </div>
-          <p className="mt-3 text-xs leading-relaxed text-sand/80 xl:text-sm">
-            If pressure makes you flinch, change the channel. Otherwise, steady your hand and
-            shatter all 8 before the 6s clock runs out.
-          </p>
         </div>
 
-        {/* Mobile / Tablet Compact Raw Callout + Thumb Fire Button */}
-        <div className="pointer-events-none absolute inset-x-4 bottom-20 flex flex-col items-center gap-2 text-center lg:hidden">
+        {/* Mobile / Laptop (<1280px) Compact Callout + Top 10 Toggle + Thumb Fire Button */}
+        <div className="pointer-events-none absolute inset-x-4 bottom-24 flex flex-col items-center gap-2.5 text-center xl:hidden">
           {mobileAimLocked ? (
             <button
               type="button"
@@ -2709,43 +2849,167 @@ export function SniperScope({
             </button>
           ) : (
             <>
-              <p className="font-display text-lg font-extrabold uppercase tracking-tight text-ivory sm:text-xl">
-                Hit All 8 In 6s = 10% Off* <span className="text-orange">(Prank Challenge)</span>
+              <p className="font-display text-lg font-extrabold uppercase tracking-tight text-ivory sm:text-xl drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
+                Clear All 8 Bottles · <span className="text-orange">Top 10 Board</span>
               </p>
-              <div className="inline-flex items-center gap-2">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-sand">
-                  No Courage? Watch
-                </span>
-                <PogoTvEmblem className="h-8 w-auto -rotate-2" />
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowMobileBoard(true)}
+                className="pointer-events-auto inline-flex items-center gap-1.5 border border-sand/30 bg-charcoal/90 px-4 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-ivory shadow-lg hover:border-orange hover:text-orange cursor-pointer"
+              >
+                <Trophy className="h-3.5 w-3.5 text-orange" />
+                View Top 10 Scores ({leaderboard.length})
+              </button>
             </>
           )}
         </div>
 
-        {/* You Got Pranked Overlay */}
-        {prankBanner && (
-          <div className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-black/70 px-5 backdrop-blur-sm">
-            <div className="max-w-md border-2 border-orange bg-[#0B0B0B] p-6 text-center shadow-[0_24px_80px_rgba(0,0,0,0.9)] sm:p-8">
+        {/* Mobile & Compact Top 10 Leaderboard Modal */}
+        {showMobileBoard && (
+          <div className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-black/80 px-5 cursor-auto xl:hidden">
+            <div className="w-full max-w-sm border-2 border-sand/30 bg-[#0B0B0B] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.9)]">
+              <div className="flex items-center justify-between border-b border-sand/15 pb-3">
+                <span className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.18em] text-orange">
+                  <Trophy className="h-4 w-4" />
+                  Top 10 Range Scores
+                </span>
+                <button
+                  type="button"
+                  aria-label="Close leaderboard"
+                  onClick={() => setShowMobileBoard(false)}
+                  className="flex h-8 w-8 items-center justify-center border border-sand/20 text-ivory hover:border-orange hover:text-orange cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {leaderboard.length === 0 ? (
+                <p className="py-6 text-center font-mono text-xs text-sand/75">
+                  No scores yet. Clear all 8 bottles to set #01!
+                </p>
+              ) : (
+                <ol className="mt-3 space-y-2">
+                  {leaderboard.map((entry, idx) => {
+                    const safeName = maskIfVulgar(entry.name);
+                    const isHidden = safeName === "Hidden";
+                    return (
+                      <li
+                        key={entry.id}
+                        className={`flex items-center justify-between gap-3 px-3 py-2 text-xs shadow-md ${
+                          idx === 0
+                            ? "border border-orange/45 bg-orange/12 text-ivory"
+                            : "border border-sand/10 bg-white/[0.03] text-ivory/85"
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <span className="font-mono text-[10px] font-bold text-orange">
+                            #{String(idx + 1).padStart(2, "0")}
+                          </span>
+                          <span className={`truncate font-medium ${isHidden ? "italic text-sand/45" : ""}`}>
+                            {safeName}
+                          </span>
+                        </span>
+                        <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-orange">
+                          {entry.timeSec.toFixed(2)}s
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Round Complete & Top 10 Score Submission Overlay */}
+        {roundResult && (
+          <div className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-black/80 px-5 cursor-auto">
+            <div className="w-full max-w-md border-2 border-orange bg-[#0B0B0B] p-6 text-center shadow-[0_24px_80px_rgba(0,0,0,0.92)] sm:p-8">
               <span className="inline-block border border-orange/60 bg-orange/15 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-orange">
-                {prankBanner.type === "pranked"
-                  ? `Cleared in ${prankBanner.seconds}s`
-                  : `Finished in ${prankBanner.seconds}s`}
+                Cleared in {roundResult.seconds}s
               </span>
-              <h3 className="mt-3 font-display text-4xl font-extrabold uppercase leading-none tracking-tight text-ivory sm:text-5xl">
-                {prankBanner.type === "pranked" ? "You Got Pranked!" : "Too Slow — Still Pranked!"}
+              <h3 className="mt-3 font-display text-3xl font-extrabold uppercase leading-none tracking-tight text-ivory sm:text-4xl">
+                8 / 8 Targets Cleared
               </h3>
-              <p className="mt-3 text-sm leading-relaxed text-sand/90">
-                {prankBanner.type === "pranked"
-                  ? "Deadeye aim with a mouse — zero real discount! It was a joke all along. Come to Shambhala Palghar and see if you can shoot like that for real."
-                  : "Over 6 seconds AND the 10% off was a prank anyway. Steady your nerve and try again — or show up in Palghar for real recoil."}
+              <p className="mt-2.5 text-sm leading-relaxed text-sand/85">
+                Save your time to the Palghar Range Top 10 Board — only the fastest 10 scores stay
+                listed.
               </p>
-              <button
-                type="button"
-                onClick={() => setPrankBanner(null)}
-                className="mt-5 inline-flex items-center justify-center bg-orange px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.18em] text-charcoal transition-colors hover:bg-orange-bright cursor-pointer"
-              >
-                Got It · Keep Shooting
-              </button>
+
+              {!savedFeedback ? (
+                <form onSubmit={handleSaveScore} className="mt-5 space-y-3 text-left">
+                  <label className="flex items-center gap-2.5 border border-sand/20 bg-white/[0.03] px-3 py-2 text-xs text-ivory/90 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={showNameCheckbox}
+                      onChange={(e) => {
+                        setShowNameCheckbox(e.target.checked);
+                        setNameError(null);
+                      }}
+                      className="h-4 w-4 accent-[#F57C00] cursor-pointer"
+                    />
+                    <span className="font-mono text-[11px] uppercase tracking-[0.12em]">
+                      Add my name to the Top 10 Board
+                    </span>
+                  </label>
+
+                  {showNameCheckbox && (
+                    <div className="space-y-1.5">
+                      <input
+                        type="text"
+                        maxLength={16}
+                        value={playerName}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setPlayerName(val);
+                          if (val.trim() && isVulgarName(val)) {
+                            setNameError(
+                              "Name hidden — vulgar or spaced/disguised words are not allowed."
+                            );
+                          } else {
+                            setNameError(null);
+                          }
+                        }}
+                        placeholder="Short name (max 16 chars)"
+                        aria-label="Player name for Top 10 leaderboard"
+                        className="w-full border border-sand/30 bg-black px-3.5 py-2.5 font-sans text-sm text-ivory placeholder:text-sand/45 shadow-inner focus:border-orange focus:outline-none"
+                      />
+                      {nameError && (
+                        <p className="font-mono text-[11px] text-orange">{nameError}</p>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                    <button
+                      type="submit"
+                      disabled={submittingScore}
+                      className="inline-flex flex-1 items-center justify-center bg-orange px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.18em] text-charcoal transition-colors hover:bg-orange-bright disabled:opacity-60 cursor-pointer"
+                    >
+                      {submittingScore ? "Saving..." : "Save Score"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRoundResult(null)}
+                      className="inline-flex items-center justify-center border border-sand/30 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.16em] text-ivory transition-colors hover:border-orange hover:text-orange cursor-pointer"
+                    >
+                      Keep Shooting
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="mt-5 space-y-4">
+                  <p className="border border-orange/40 bg-orange/10 px-3.5 py-2 font-mono text-xs text-orange">
+                    {savedFeedback}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setRoundResult(null)}
+                    className="inline-flex w-full items-center justify-center bg-orange px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.18em] text-charcoal transition-colors hover:bg-orange-bright cursor-pointer"
+                  >
+                    Keep Shooting
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}

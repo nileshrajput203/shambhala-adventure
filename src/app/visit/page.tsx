@@ -9,6 +9,7 @@ import { VisitActionButtons } from "@/components/ui/VisitActionButtons";
 import { FaqAccordion } from "@/components/ui/FaqAccordion";
 import { StructuredData } from "@/components/seo/StructuredData";
 import { mediaAssets } from "@/config/media";
+import { OpeningStatusBadge } from "@/components/ui/OpeningStatus";
 
 export const metadata = buildPageMetadata({
   title: "Visit Shambhala Adventures | Location & Directions in Palghar",
@@ -128,9 +129,12 @@ export default function VisitPage() {
           {/* Contact & Hours Summary */}
           <div className="lg:col-span-5 space-y-6">
             <div className="bg-charcoal p-8 text-ivory space-y-6">
-              <span className="font-mono text-xs uppercase tracking-[0.2em] text-orange">
-                Visitor Information
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-xs uppercase tracking-[0.2em] text-orange">
+                  Visitor Information
+                </span>
+                <OpeningStatusBadge showCountdown />
+              </div>
               <h3 className="font-display text-3xl font-extrabold uppercase text-ivory">
                 Coordinate Your Visit
               </h3>

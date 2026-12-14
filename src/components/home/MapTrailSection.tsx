@@ -81,7 +81,7 @@ const BOARD_NODES: BoardNode[] = [
     height: 500,
     tiltDeg: 1.1,
     zoneTag: "STOP 04 · CRICKET NET",
-    imageSrc: "/images/cricket-poster.png",
+    imageSrc: "/images/cricket-poster.jpg",
     noOverlay: true,
     footerTitle: "Cricket Net",
   },
@@ -161,31 +161,26 @@ export function MapTrailSection() {
       );
       const traveller = world.querySelector<SVGGElement>("[data-eb-traveller]");
 
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-
-      if (reducedMotion) {
-        // Fit whole board overview statically when reduced motion is preferred
-        const fitZoom = Math.min((vw * 0.9) / BOARD_W, (vh * 0.78) / BOARD_H);
-        gsap.set(world, {
-          x: (vw - BOARD_W * fitZoom) / 2,
-          y: (vh - BOARD_H * fitZoom) / 2,
-          scale: fitZoom,
-        });
-        gsap.set(stopEls, { opacity: 1 });
-        gsap.set([...roadGlows, ...roadBases, ...roadCores], { drawSVG: "100%" });
-        return;
-      }
-
       const mm = gsap.matchMedia();
 
-      const buildTimeline = (isDesktop: boolean) => {
+      const buildDesktopTimeline = () => {
         const curVw = window.innerWidth;
         const curVh = window.innerHeight;
-        const focusZoom = isDesktop
-          ? Math.min(1.26, (curVw * 0.42) / 460, (curVh * 0.68) / 500)
-          : Math.min(0.76, (curVw * 0.82) / 460, (curVh * 0.58) / 500);
-        const pullZoom = isDesktop ? 0.56 : 0.31;
+
+        if (reducedMotion) {
+          const fitZoom = Math.min((curVw * 0.9) / BOARD_W, (curVh * 0.78) / BOARD_H);
+          gsap.set(world, {
+            x: (curVw - BOARD_W * fitZoom) / 2,
+            y: (curVh - BOARD_H * fitZoom) / 2,
+            scale: fitZoom,
+          });
+          gsap.set(stopEls, { opacity: 1 });
+          gsap.set([...roadGlows, ...roadBases, ...roadCores], { drawSVG: "100%" });
+          return;
+        }
+
+        const focusZoom = Math.min(1.26, (curVw * 0.42) / 460, (curVh * 0.68) / 500);
+        const pullZoom = 0.56;
 
         // Initial camera locked on Map 1 (fully lit, others dimmed to 15%)
         gsap.set(world, camTo(BOARD_NODES[0], focusZoom, curVw, curVh));
@@ -199,9 +194,9 @@ export function MapTrailSection() {
           scrollTrigger: {
             trigger: sectionRef.current,
             start: "top top",
-            end: isDesktop ? "+=5200" : "+=3400",
+            end: "+=3400",
             pin: true,
-            scrub: 1.2,
+            scrub: 0.45,
             anticipatePin: 1,
             refreshPriority: 2,
             invalidateOnRefresh: true,
@@ -215,7 +210,7 @@ export function MapTrailSection() {
           const nextPin = pinEls[i + 1];
 
           // 1. Blink / flicker active map before pulling back
-          tl.call(() => setActiveStop(i + 1))
+          tl.call(() => setActiveStop((prev) => (prev === i + 1 ? prev : i + 1)))
             .to(stopEl, {
               opacity: 0.35,
               repeat: 3,
@@ -324,8 +319,11 @@ export function MapTrailSection() {
         });
       };
 
-      mm.add("(min-width: 1024px)", () => buildTimeline(true));
-      mm.add("(max-width: 1023px)", () => buildTimeline(false));
+      mm.add("(min-width: 1024px)", () => buildDesktopTimeline());
+      mm.add("(max-width: 1023px)", () => {
+        const raf = window.requestAnimationFrame(() => ScrollTrigger.refresh());
+        return () => window.cancelAnimationFrame(raf);
+      });
 
       return () => mm.revert();
     },
@@ -335,12 +333,12 @@ export function MapTrailSection() {
   const activeNode = BOARD_NODES[activeStop - 1] ?? BOARD_NODES[0];
 
   return (
-    <section
-      ref={sectionRef}
-      id="journey-map"
-      aria-label="Shambhala Evidence Board Trail"
-      className="relative h-[100svh] w-full overflow-hidden bg-[#080B07] text-ivory select-none"
-    >
+    <div id="journey-map">
+      <section
+        ref={sectionRef}
+        aria-label="Shambhala Evidence Board Trail"
+        className="relative bg-[#080B07] py-14 text-ivory select-none sm:py-16 lg:h-[100svh] lg:overflow-hidden lg:py-0"
+      >
       {/* Static Tactical Background Grid */}
       <div
         aria-hidden="true"
@@ -352,12 +350,78 @@ export function MapTrailSection() {
         }}
       />
 
-      {/* Handheld Tilt Wrapper + 3000x2000 World Camera Plane */}
-      <div
-        ref={tiltRef}
-        className="absolute inset-0 will-change-transform"
-        style={{ transformOrigin: "50% 50%" }}
-      >
+      {/* Mobile & Tablet Static Cards View (Zero Pinning, Zero Animation) */}
+      <div className="relative z-10 mx-auto max-w-[1440px] px-5 sm:px-8 lg:hidden">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-orange">
+              Grounds Map · Palghar
+            </span>
+            <h2 className="mt-1.5 display-section font-extrabold text-ivory">
+              Four Outdoor Arenas
+            </h2>
+          </div>
+          {siteConfig.location.mapsUrl && (
+            <a
+              href={siteConfig.location.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 self-start font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-orange hover:underline sm:self-auto"
+            >
+              Near Shambhala Farms, Palghar
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
+          )}
+        </div>
+
+        <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+          {BOARD_NODES.map((node, idx) => (
+            <Link
+              key={node.activity.id}
+              href={`/adventures/${node.activity.slug}`}
+              className="group relative block overflow-hidden border border-sand/25 bg-[#121810]"
+            >
+              <div className="relative aspect-[4/5] w-full overflow-hidden">
+                <Image
+                  src={node.imageSrc ?? node.activity.heroImage.src}
+                  alt={node.activity.heroImage.alt}
+                  fill
+                  sizes="(max-width: 640px) 92vw, 46vw"
+                  className="object-cover"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-[#080B07] via-[#080B07]/35 to-transparent"
+                />
+                <span className="absolute top-3.5 left-3.5 border border-orange/50 bg-charcoal/85 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-orange">
+                  0{idx + 1} · {node.footerTitle ?? node.activity.shortTitle}
+                </span>
+                <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+                  <h3 className="font-display text-2xl font-extrabold uppercase leading-none text-ivory">
+                    {node.activity.name}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-snug text-ivory/80">
+                    {node.activity.tagline}
+                  </p>
+                  <span className="mt-2.5 inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-orange">
+                    Explore Arena
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      {/* Desktop Trail Map & Pinned Camera View */}
+      <div className="hidden lg:block lg:h-full lg:w-full">
+        {/* Handheld Tilt Wrapper + 3000x2000 World Camera Plane */}
+        <div
+          ref={tiltRef}
+          className="absolute inset-0 will-change-transform"
+          style={{ transformOrigin: "50% 50%" }}
+        >
         <div
           ref={worldRef}
           className="relative will-change-transform"
@@ -459,7 +523,7 @@ export function MapTrailSection() {
                 href={`/adventures/${node.activity.slug}`}
                 data-cursor="EXPLORE"
                 aria-label={`Open ${node.activity.name}`}
-                className={`group relative flex h-full w-full flex-col justify-between overflow-hidden border-2 border-sand/35 bg-[#121810] shadow-[0_28px_70px_rgba(0,0,0,0.85)] transition-colors hover:border-orange ${
+                className={`group relative flex h-full w-full flex-col justify-between overflow-hidden border-2 border-sand/35 bg-[#121810] shadow-xl transition-colors hover:border-orange ${
                   node.noOverlay ? "p-0" : "p-6"
                 }`}
               >
@@ -539,7 +603,7 @@ export function MapTrailSection() {
         </div>
 
         <div className="pointer-events-auto flex items-center gap-3">
-          <div className="border border-sand/25 bg-charcoal/80 px-3 py-1.5 backdrop-blur-sm text-right">
+          <div className="border border-sand/25 bg-charcoal/90 px-3 py-1.5 text-right">
             <span className="block font-mono text-[9px] uppercase tracking-[0.2em] text-sand/75">
               Zone
             </span>
@@ -581,6 +645,8 @@ export function MapTrailSection() {
           <span className="hidden sm:inline text-orange">Near Shambhala Farms, Palghar</span>
         )}
       </div>
-    </section>
+      </div>
+      </section>
+    </div>
   );
 }
