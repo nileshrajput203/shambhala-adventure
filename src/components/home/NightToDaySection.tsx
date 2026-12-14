@@ -408,8 +408,9 @@ export function NightToDaySection() {
     st.raf = window.requestAnimationFrame(tick);
   }, [reducedMotion]);
 
-  // Generate 160x160 monochrome paper-pulp noise tile directly onto SVG pattern
+  // Generate 160x160 monochrome paper-pulp noise tile directly onto SVG pattern (desktop only)
   useEffect(() => {
+    if (reducedMotion || isMobileOrCoarse) return;
     const c = document.createElement("canvas");
     c.width = 160;
     c.height = 160;
@@ -426,12 +427,12 @@ export function NightToDaySection() {
     }
     g.putImageData(img, 0, 0);
     grainImgRef.current?.setAttribute("href", c.toDataURL());
-  }, []);
+  }, [reducedMotion, isMobileOrCoarse]);
 
   useEffect(() => {
     const el = sectionRef.current;
     const st = tearStateRef.current;
-    if (!el || reducedMotion) return;
+    if (!el || reducedMotion || isMobileOrCoarse) return;
 
     const syncSize = () => {
       st.W = el.clientWidth;
@@ -453,11 +454,11 @@ export function NightToDaySection() {
       window.cancelAnimationFrame(st.raf);
       st.raf = 0;
     };
-  }, [scheduleDraw, reducedMotion]);
+  }, [scheduleDraw, reducedMotion, isMobileOrCoarse]);
 
   useGSAP(
     () => {
-      if (reducedMotion || !sectionRef.current) return;
+      if (reducedMotion || isMobileOrCoarse || !sectionRef.current) return;
 
       const root = sectionRef.current;
       const clock = { minutes: 315 };
@@ -703,12 +704,35 @@ export function NightToDaySection() {
 
   return (
     <div>
+      {/* Mobile / Touch Zero-Lag Horizon & Location Reveal (No Pinning, No Heavy SVG Tear) */}
+      <section
+        aria-label="Shambhala Adventures Palghar Location"
+        className="relative overflow-hidden border-t border-sand/15 bg-gradient-to-b from-[#080B07] via-[#1C2836] to-[#EFECE3] py-14 text-ivory sm:py-16 lg:hidden"
+      >
+        <div className="mx-auto max-w-lg px-5">
+          <div className="mb-8 text-center">
+            <span className="inline-flex items-center gap-2 border border-sand/25 bg-charcoal/85 px-3.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-sand">
+              <span className="h-2 w-2 rounded-full bg-orange" />
+              First Light · Palghar Grounds
+            </span>
+            <h2 className="mt-4 font-display text-4xl font-extrabold uppercase leading-[0.95] tracking-tight text-ivory sm:text-5xl">
+              Out of the Dark.
+            </h2>
+            <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.2em] text-orange">
+              Palghar · Location Revealed
+            </p>
+          </div>
+          <LocationPopupCard />
+        </div>
+      </section>
+
+      {/* Desktop Pinned Night-to-Day Paper Tear Reveal */}
       <section
         ref={sectionRef}
         onPointerMove={onPointerMove}
         onPointerLeave={onPointerLeave}
         aria-label="Night to Day Horizon Transition & Location Reveal"
-        className="relative h-[100svh] w-full overflow-hidden bg-[#080B07] select-none"
+        className="relative hidden lg:block h-[100svh] w-full overflow-hidden bg-[#080B07] select-none"
     >
       {/* Sky Layers */}
       <div

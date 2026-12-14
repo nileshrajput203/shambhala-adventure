@@ -29,13 +29,13 @@ export function usePrefersReducedMotion(): boolean {
 }
 
 const subscribeCoarseOrMobile = (callback: () => void) => {
-  const mq = window.matchMedia("(max-width: 767px), (pointer: coarse)");
+  const mq = window.matchMedia("(max-width: 1023px), (pointer: coarse)");
   mq.addEventListener("change", callback);
   return () => mq.removeEventListener("change", callback);
 };
 
 const getCoarseOrMobileSnapshot = () =>
-  window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
+  window.matchMedia("(max-width: 1023px), (pointer: coarse)").matches;
 
 export function useIsMobileOrCoarse(): boolean {
   return useSyncExternalStore(

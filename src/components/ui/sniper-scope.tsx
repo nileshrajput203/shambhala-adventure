@@ -1466,6 +1466,7 @@ export function SniperScope({
   }, [roundResult, showMobileBoard]);
 
   useEffect(() => {
+    if (window.matchMedia("(max-width: 1023px)").matches) return;
     let active = true;
     const loadBoard = async () => {
       let localCached: LeaderboardEntry[] = [];
@@ -1568,6 +1569,7 @@ export function SniperScope({
   };
 
   useEffect(() => {
+    if (window.matchMedia("(max-width: 1023px)").matches) return;
     const root = rootRef.current!;
     const cv = canvasRef.current!;
     const ctx = ctx2d(cv);
@@ -2656,7 +2658,7 @@ export function SniperScope({
       ref={sectionRef}
       aria-label="Target Shooting Range Scope"
       className={cx(
-        "relative h-dvh w-full bg-black overflow-hidden",
+        "relative hidden lg:block h-dvh w-full bg-black overflow-hidden",
         className
       )}
     >
