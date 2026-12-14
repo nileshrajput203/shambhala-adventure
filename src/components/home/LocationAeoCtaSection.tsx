@@ -6,6 +6,45 @@ import { MagneticButton, SplitTextReveal } from "@/components/motion/GsapEngine"
 import { EnquireTriggerButton } from "@/components/ui/EnquireTriggerButton";
 import { OpeningStatusBadge } from "@/components/ui/OpeningStatus";
 
+function LocationActionButtons() {
+  return (
+    <>
+      <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-3.5 lg:justify-start">
+        <MagneticButton className="w-full sm:w-auto">
+          <EnquireTriggerButton
+            source="location_aeo_cta"
+            className="inline-flex w-full items-center justify-center gap-2.5 bg-orange px-7 py-3.5 text-xs font-bold uppercase tracking-[0.2em] text-charcoal hover:bg-orange-bright transition-colors sm:w-auto"
+          >
+            Enquire Now
+            <ArrowUpRight className="h-4 w-4" />
+          </EnquireTriggerButton>
+        </MagneticButton>
+        <Link
+          href="/adventures"
+          className="inline-flex w-full items-center justify-center gap-2 border border-sand/45 px-6 py-3.5 text-xs font-bold uppercase tracking-[0.2em] text-ivory hover:border-orange hover:text-orange transition-colors sm:w-auto"
+        >
+          Explore Activities
+        </Link>
+      </div>
+
+      {siteConfig.location.mapsUrl && (
+        <div className="mt-4 flex justify-center lg:justify-start">
+          <a
+            href={siteConfig.location.mapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.16em] text-sand-soft transition-colors hover:text-orange"
+          >
+            <MapPin className="h-3.5 w-3.5 text-orange" />
+            Get Turn-by-Turn Directions
+            <ArrowUpRight className="h-3.5 w-3.5 text-orange" />
+          </a>
+        </div>
+      )}
+    </>
+  );
+}
+
 export function LocationAeoCtaSection() {
   return (
     <section
@@ -34,38 +73,9 @@ export function LocationAeoCtaSection() {
               weekend drive from Palghar, Boisar, Vasai-Virar, Thane, and Mumbai.
             </p>
 
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-3.5 lg:justify-start">
-              <MagneticButton className="w-full sm:w-auto">
-                <EnquireTriggerButton
-                  source="location_aeo_cta"
-                  className="inline-flex w-full items-center justify-center gap-2.5 bg-orange px-7 py-3.5 text-xs font-bold uppercase tracking-[0.2em] text-charcoal hover:bg-orange-bright transition-colors sm:w-auto"
-                >
-                  Enquire Now
-                  <ArrowUpRight className="h-4 w-4" />
-                </EnquireTriggerButton>
-              </MagneticButton>
-              <Link
-                href="/adventures"
-                className="inline-flex w-full items-center justify-center gap-2 border border-sand/45 px-6 py-3.5 text-xs font-bold uppercase tracking-[0.2em] text-ivory hover:border-orange hover:text-orange transition-colors sm:w-auto"
-              >
-                Explore Activities
-              </Link>
+            <div className="hidden lg:block">
+              <LocationActionButtons />
             </div>
-
-            {siteConfig.location.mapsUrl && (
-              <div className="mt-4 flex justify-center lg:justify-start">
-                <a
-                  href={siteConfig.location.mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.16em] text-sand-soft transition-colors hover:text-orange"
-                >
-                  <MapPin className="h-3.5 w-3.5 text-orange" />
-                  Get Turn-by-Turn Directions
-                  <ArrowUpRight className="h-3.5 w-3.5 text-orange" />
-                </a>
-              </div>
-            )}
           </div>
 
           {/* Right: Live Interactive Google Map (Satellite View) */}
@@ -94,11 +104,11 @@ export function LocationAeoCtaSection() {
               </div>
 
               {siteConfig.location.mapsEmbedUrl && (
-                <div className="relative aspect-[4/3] w-full bg-[#141716] sm:aspect-auto sm:h-[360px] lg:h-[400px]">
+                <div className="relative h-[280px] w-full bg-[#141716] sm:h-[360px] lg:h-[400px]">
                   <iframe
                     title="Shambhala Adventures Live Satellite Map"
                     src={siteConfig.location.mapsEmbedUrl}
-                    className="block h-full w-full border-0"
+                    className="absolute inset-0 block h-full w-full border-0"
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
                     allowFullScreen
@@ -110,6 +120,11 @@ export function LocationAeoCtaSection() {
                   />
                 </div>
               )}
+            </div>
+
+            {/* Mobile & Tablet Action Buttons Below Map */}
+            <div className="lg:hidden">
+              <LocationActionButtons />
             </div>
           </div>
         </div>
