@@ -96,13 +96,13 @@ export function Navbar() {
             : "bg-gradient-to-b from-charcoal/80 via-charcoal/35 to-transparent py-4 md:py-5"
         }`}
       >
-        <div className="mx-auto grid max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 sm:px-8 lg:px-8 xl:px-10">
+        <div className="mx-auto grid max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 sm:px-8 lg:flex lg:items-center lg:justify-between lg:gap-4 lg:px-6 xl:grid xl:grid-cols-[1fr_auto_1fr] xl:gap-5 xl:px-10">
           {/* Left Navigation (Desktop) / Balance Spacer (Mobile) */}
-          <div className="flex items-center">
-            <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-3 xl:gap-6 whitespace-nowrap">
+          <div className="flex min-w-0 items-center">
+            <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-3 xl:gap-5 whitespace-nowrap">
               <Link
                 href="/"
-                className={`text-[11px] xl:text-xs font-semibold uppercase tracking-[0.11em] xl:tracking-[0.15em] transition-colors ${
+                className={`text-[11px] xl:text-xs font-semibold uppercase tracking-[0.08em] xl:tracking-[0.13em] transition-colors ${
                   pathname === "/" ? "text-orange" : "text-ivory/85 hover:text-ivory"
                 }`}
               >
@@ -116,7 +116,7 @@ export function Navbar() {
                   aria-expanded={adventuresOpen}
                   aria-haspopup="true"
                   onClick={() => setDropdownPath(adventuresOpen ? null : pathname)}
-                  className={`inline-flex items-center gap-1 text-[11px] xl:text-xs font-semibold uppercase tracking-[0.11em] xl:tracking-[0.15em] transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1 text-[11px] xl:text-xs font-semibold uppercase tracking-[0.08em] xl:tracking-[0.13em] transition-colors cursor-pointer ${
                     isAdventureActive ? "text-orange" : "text-ivory/85 hover:text-ivory"
                   }`}
                 >
@@ -181,7 +181,7 @@ export function Navbar() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`text-[11px] xl:text-xs font-semibold uppercase tracking-[0.11em] xl:tracking-[0.15em] transition-colors ${
+                    className={`text-[11px] xl:text-xs font-semibold uppercase tracking-[0.08em] xl:tracking-[0.13em] transition-colors ${
                       active ? "text-orange" : "text-ivory/85 hover:text-ivory"
                     }`}
                   >
@@ -198,19 +198,19 @@ export function Navbar() {
             aria-label="Shambhala Adventures Home"
             className="relative z-50 flex shrink-0 items-center justify-center justify-self-center"
           >
-            <ShambhalaLogo variant="ivory" className="h-7 sm:h-8 xl:h-10 w-auto" />
+            <ShambhalaLogo variant="ivory" className="h-7 sm:h-8 lg:h-7 xl:h-9 w-auto" />
           </Link>
 
           {/* Right Navigation, Desktop CTA & Mobile Trigger */}
-          <div className="flex items-center justify-end gap-3 xl:gap-6">
-            <nav aria-label="Secondary navigation" className="hidden lg:flex items-center gap-3 xl:gap-6 whitespace-nowrap">
+          <div className="flex min-w-0 items-center justify-end gap-3 xl:gap-5">
+            <nav aria-label="Secondary navigation" className="hidden lg:flex items-center gap-3 xl:gap-5 whitespace-nowrap">
               {primaryLinks.slice(3).map((item) => {
                 const active = pathname === item.href;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`text-[11px] xl:text-xs font-semibold uppercase tracking-[0.11em] xl:tracking-[0.15em] transition-colors ${
+                    className={`text-[11px] xl:text-xs font-semibold uppercase tracking-[0.08em] xl:tracking-[0.13em] transition-colors ${
                       active ? "text-orange" : "text-ivory/85 hover:text-ivory"
                     }`}
                   >
